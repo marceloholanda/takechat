@@ -76,6 +76,9 @@ instance they simply never run — and none of them fails loudly:
   published after it. Without it, a "next reel" campaign stays inert forever.
 - **`snapshot-followers`** keeps the follower history, which Instagram only
   retains for ~30 days.
+- **`sync-account-profiles`** copies renamed usernames and display names from
+  Instagram, so a rename made there shows up in TakeChat within about five
+  minutes.
 
 **Fix:** run `scripts/cron.sh` as a fourth service, from the same image as the
 web app — the same pattern as the worker, so the jobs live and die with the app

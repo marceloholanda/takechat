@@ -55,6 +55,8 @@ while true; do
       if [ "$last_slot" != "$hhmm" ]; then
         last_slot="$hhmm"
         call attach-next-reel
+        # Renames made on Instagram should reach the dashboard within minutes.
+        call sync-account-profiles
       fi
       ;;
   esac

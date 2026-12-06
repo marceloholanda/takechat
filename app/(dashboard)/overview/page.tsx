@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import AccountSelect from "@/components/account-select";
 import StatCard from "@/components/stat-card";
 import FollowerChart from "@/components/follower-chart";
+import OverviewCharts from "@/components/overview-charts";
 import type { OverviewResponse } from "@/app/api/instagram/overview/route";
 
 function formatNumber(n: number | null, locale: Locale): string {
@@ -201,6 +202,13 @@ export default function OverviewPage() {
         <StatCard label={t("Saved")} value={formatNumber(totals.saved, locale)} />
         <StatCard label={t("Shares")} value={formatNumber(totals.shares, locale)} />
       </div>
+
+      {/* Visual breakdown of the selected posts */}
+      <OverviewCharts
+        posts={posts}
+        totals={totals}
+        insightsAvailable={insightsAvailable}
+      />
 
       {/* Follower trend — account-level, independent of the post range */}
       <FollowerChart data={followerHistory} followers={followers} />

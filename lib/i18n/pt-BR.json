@@ -473,5 +473,10 @@
   "{name} Campaign Report": "Relatório da campanha {name}",
   "{type} post": "Publicação {type}",
   "”": "”",
-  "← Campaigns": "← Campanhas"
+  "← Campaigns": "← Campanhas",
+  "Views and reach per post": "Visualizações e alcance por post",
+  "Interaction mix": "Composição das interações",
+  "Top posts by reach": "Top posts por alcance",
+  "Reach unavailable for these posts.": "Alcance indisponível para estes posts.",
+  "No interactions recorded yet": "Nenhuma interação registrada ainda"
 }

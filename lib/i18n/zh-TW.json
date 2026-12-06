@@ -473,5 +473,10 @@
   "{name} Campaign Report": "{name} 活動報表",
   "{type} post": "{type} 貼文",
   "”": "」",
-  "← Campaigns": "← 返回活動列表"
+  "← Campaigns": "← 返回活動列表",
+  "Views and reach per post": "每則貼文的觀看與觸及",
+  "Interaction mix": "互動組成",
+  "Top posts by reach": "觸及最高的貼文",
+  "Reach unavailable for these posts.": "這些貼文無法取得觸及數據。",
+  "No interactions recorded yet": "尚無互動紀錄"
 }

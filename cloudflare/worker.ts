@@ -77,7 +77,11 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env, context: ExecutionContext) {
     const paths = ["/api/cron/dispatch-queue"];
     if (event.cron === "*/5 * * * *") {
-      paths.push("/api/cron/attach-next-reel", "/api/cron/reconcile-comments");
+      paths.push(
+        "/api/cron/attach-next-reel",
+        "/api/cron/reconcile-comments",
+        "/api/cron/sync-account-profiles",
+      );
     }
     if (event.cron === "0 */6 * * *") paths.push("/api/cron/refresh-tokens");
     if (event.cron === "0 9 * * *") paths.push("/api/cron/snapshot-followers");

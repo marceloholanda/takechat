@@ -473,5 +473,10 @@
   "{name} Campaign Report": "Отчёт по кампании «{name}»",
   "{type} post": "Пост {type}",
   "”": "»",
-  "← Campaigns": "← Кампании"
+  "← Campaigns": "← Кампании",
+  "Views and reach per post": "Просмотры и охват по постам",
+  "Interaction mix": "Структура взаимодействий",
+  "Top posts by reach": "Топ постов по охвату",
+  "Reach unavailable for these posts.": "Охват для этих постов недоступен.",
+  "No interactions recorded yet": "Взаимодействий пока нет"
 }
