@@ -84,7 +84,7 @@ Add the Instagram accounts as app testers and accept the invitations. Connect pr
 
 ## Login mail
 
-The TakeChat Worker sends magic links through Cloudflare Email Service using its native `EMAIL` binding. The sender is `login@auth.fiscalizaos.com.br`; the domain `auth.fiscalizaos.com.br` must show DNS as configured in Cloudflare Email Sending.
+The TakeChat Worker sends one-time sign-in codes through Cloudflare Email Service using its native `EMAIL` binding. The sender is `login@auth.fiscalizaos.com.br`; the domain `auth.fiscalizaos.com.br` must show DNS as configured in Cloudflare Email Sending.
 
 The binding is restricted to that sender and `marceloholcomercial@gmail.com`, matching the current private sign-in allowlist. On Workers Free, verify the recipient address in the Cloudflare account to send to it without charge. Sending to arbitrary recipients requires Workers Paid. No Resend API key is required for this Worker.
 

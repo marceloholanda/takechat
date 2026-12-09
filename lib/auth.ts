@@ -1,14 +1,12 @@
 import NextAuth, { type NextAuthConfig } from "next-auth";
-import Nodemailer from "next-auth/providers/nodemailer";
-import Resend from "next-auth/providers/resend";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db/client";
 import { ensureWorkspaceForUser, getPrimaryWorkspace } from "@/lib/workspace";
 import { isEmailAllowedToSignIn } from "@/lib/env";
+import { createLoginCodeService, LOGIN_CODE_TTL_MS } from "@/lib/login-code";
+import { createLoginCodeSender, type EmailTransport } from "@/lib/login-code-email";
 
 type AdapterPrismaClient = Parameters<typeof PrismaAdapter>[0];
-type EmailTransport = "cloudflare" | "resend" | "smtp";
 
 const emailFrom = process.env.EMAIL_FROM ?? "TakeChat <login@example.com>";
 const smtpServer = process.env.EMAIL_SERVER;
@@ -32,7 +30,7 @@ if (emailTransport === "smtp" && !smtpServer) {
 }
 
 /**
- * Provider id the login form has to sign in with. It differs per transport,
+ * Provider id the callback route is served under. It differs per transport,
  * so it is derived here rather than hardcoded at the call site.
  */
 export const EMAIL_PROVIDER_ID =
@@ -42,105 +40,45 @@ export const EMAIL_PROVIDER_ID =
       ? "cloudflare"
       : "resend";
 
-interface CloudflareEmailAddress {
-  email: string;
-  name?: string;
-}
+/**
+ * Issues and checks the one-time sign-in codes. See
+ * lib/login-code.ts for why codes are not handed to Auth.js's own email flow.
+ */
+export const loginCodes = createLoginCodeService({
+  store: {
+    create: (args) => prisma.verificationToken.create(args),
+    findFirst: (args) => prisma.verificationToken.findFirst(args),
+    findUnique: (args) => prisma.verificationToken.findUnique(args),
+    deleteMany: (args) => prisma.verificationToken.deleteMany(args),
+  },
+  sendCode: createLoginCodeSender({
+    transport: emailTransport,
+    from: emailFrom,
+    smtpServer,
+  }),
+  isAllowed: isEmailAllowedToSignIn,
+  secret: process.env.NEXTAUTH_SECRET ?? "",
+});
 
-interface CloudflareEmailBinding {
-  send(message: {
-    to: string;
-    from: string | CloudflareEmailAddress;
-    subject: string;
-    html: string;
-    text: string;
-  }): Promise<{ messageId: string }>;
-}
-
-interface TakeChatCloudflareBindings {
-  EMAIL?: CloudflareEmailBinding;
-}
-
-interface MagicLinkRequest {
-  identifier: string;
-  url: string;
-  provider: { from?: string };
-}
-
-function parseEmailSender(value: string): CloudflareEmailAddress {
-  const match = value.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
-  if (!match) return { email: value.trim() };
-
-  const name = match[1].trim().replace(/^["']|["']$/g, "");
-  const email = match[2].trim();
-  return name ? { email, name } : { email };
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character] ?? character;
-  });
-}
-
-const cloudflareEmailProvider = {
-  id: "cloudflare",
-  name: "Cloudflare Email",
+const emailProvider = {
+  id: EMAIL_PROVIDER_ID,
+  name: "Email code",
   type: "email" as const,
   from: emailFrom,
-  maxAge: 24 * 60 * 60,
-  async sendVerificationRequest({ identifier, url, provider }: MagicLinkRequest) {
-    const { env } = getCloudflareContext();
-    const email = (env as unknown as TakeChatCloudflareBindings).EMAIL;
-    if (!email) {
-      throw new Error("The Cloudflare EMAIL binding is not configured");
-    }
-
-    const safeUrl = escapeHtml(url);
-    await email.send({
-      from: parseEmailSender(provider.from ?? emailFrom),
-      to: identifier,
-      subject: "Acesse sua conta no TakeChat",
-      html:
-        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px;color:#171717">' +
-        '<h1 style="font-size:24px;margin:0 0 16px">TakeChat</h1>' +
-        '<p>Você solicitou um link para entrar no TakeChat. Clique no botão abaixo:</p>' +
-        '<p style="margin:28px 0"><a href="' +
-        safeUrl +
-        '" style="background:#f97316;border-radius:6px;color:#fff;padding:12px 20px;text-decoration:none">Entrar no TakeChat</a></p>' +
-        '<p>Se você não solicitou este link, ignore este e-mail.</p>' +
-        '<p style="color:#737373;font-size:12px">Este link expira em 24 horas.</p>' +
-        "</div>",
-      text:
-        "Você solicitou um link para entrar no TakeChat. Acesse: " +
-        url +
-        "\n\nSe você não solicitou este link, ignore este e-mail. O link expira em 24 horas.",
-    });
+  maxAge: LOGIN_CODE_TTL_MS / 1000,
+  // Codes are issued by loginCodes. Auth.js must never send its own token,
+  // because the callback would then accept a token that was emailed.
+  async sendVerificationRequest() {
+    throw new Error("Email sign-in codes are issued by loginCodes.issueCode");
   },
 };
-
-const emailProvider =
-  emailTransport === "smtp"
-    ? Nodemailer({ server: smtpServer!, from: emailFrom })
-    : emailTransport === "cloudflare"
-      ? cloudflareEmailProvider
-      : Resend({
-          apiKey: process.env.RESEND_API_KEY ?? "missing-resend-api-key",
-          from: emailFrom,
-        });
 
 export const authConfig = {
   adapter: PrismaAdapter(prisma as unknown as AdapterPrismaClient),
   providers: [emailProvider],
   callbacks: {
-    // Runs before the magic link is sent, so a blocked address never receives
-    // one, and again when the link is verified.
+    // Runs when a code is exchanged for a session, so an address outside
+    // ALLOWED_EMAILS never gets one even with a valid code.
     async signIn({ user }) {
       return isEmailAllowedToSignIn(user?.email);
     },
@@ -160,7 +98,8 @@ export const authConfig = {
   },
   pages: {
     signIn: "/login",
-    verifyRequest: "/verify-request",
+    // Auth.js sends failed callbacks here, so the login page can show a message.
+    error: "/login",
   },
   session: {
     strategy: "database",
