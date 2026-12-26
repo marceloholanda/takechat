@@ -6,6 +6,7 @@ import {
   createLoginCodeService,
   generateSixDigitCode,
   LOGIN_CODE_COOLDOWN_MS,
+  LOGIN_CODE_REPEAT_MS,
   LOGIN_CODE_TTL_MS,
   type VerificationTokenRow,
 } from "@/lib/login-code";
@@ -37,6 +38,17 @@ function createStore() {
       }) {
         const { identifier, token } = where.identifier_token;
         return rows.find((row) => row.identifier === identifier && row.token === token) ?? null;
+      },
+      async updateMany({
+        where,
+        data,
+      }: {
+        where: { identifier: string; token: string };
+        data: { expires: Date };
+      }) {
+        for (const row of rows) {
+          if (matches(row, where) && row.token === where.token) row.expires = data.expires;
+        }
       },
       async deleteMany({ where }: { where: { identifier: string } }) {
         const before = rows.length;
@@ -149,16 +161,47 @@ describe("issueCode", () => {
 });
 
 describe("consumeCode", () => {
-  it("accepts the right code once and returns a single-use link token", async () => {
+  it("trades the right code for a link token in the format Auth.js expects", async () => {
     const { service, rows } = setup({ code: "482913" });
     await service.issueCode(OWNER);
 
     const result = await service.consumeCode(OWNER, "482913");
 
     expect(result).toEqual({ ok: true, email: OWNER, linkToken: "link-token-under-test" });
-    // Only the link token remains, stored in the format Auth.js expects.
-    expect(rows).toHaveLength(1);
-    expect(rows[0].token).toBe(await authJsTokenDigest("link-token-under-test", SECRET));
+    const digest = await authJsTokenDigest("link-token-under-test", SECRET);
+    expect(rows.filter((row) => row.token === digest)).toHaveLength(1);
+  });
+
+  it("accepts a double tap, even after Auth.js has used the first link token", async () => {
+    const { service, rows, advance } = setup({ code: "482913" });
+    await service.issueCode(OWNER);
+    expect(await service.consumeCode(OWNER, "482913")).toMatchObject({ ok: true });
+
+    const digest = await authJsTokenDigest("link-token-under-test", SECRET);
+    rows.splice(rows.findIndex((row) => row.token === digest), 1);
+    advance(1_000);
+
+    expect(await service.consumeCode(OWNER, "482913")).toMatchObject({ ok: true });
+  });
+
+  it("stops accepting a used code after the repeat window, however often it is repeated", async () => {
+    const { service, advance } = setup({ code: "482913" });
+    await service.issueCode(OWNER);
+    expect(await service.consumeCode(OWNER, "482913")).toMatchObject({ ok: true });
+    advance(LOGIN_CODE_REPEAT_MS - 1);
+    expect(await service.consumeCode(OWNER, "482913")).toMatchObject({ ok: true });
+    advance(1);
+
+    expect(await service.consumeCode(OWNER, "482913")).toEqual({ ok: false });
+  });
+
+  it("does not extend a code that is about to expire", async () => {
+    const { service, advance } = setup({ code: "482913" });
+    await service.issueCode(OWNER);
+    advance(LOGIN_CODE_TTL_MS - 1_000);
+    expect(await service.consumeCode(OWNER, "482913")).toMatchObject({ ok: true });
+    advance(1_000);
+
     expect(await service.consumeCode(OWNER, "482913")).toEqual({ ok: false });
   });
 

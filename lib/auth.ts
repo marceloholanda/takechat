@@ -49,6 +49,7 @@ export const loginCodes = createLoginCodeService({
     create: (args) => prisma.verificationToken.create(args),
     findFirst: (args) => prisma.verificationToken.findFirst(args),
     findUnique: (args) => prisma.verificationToken.findUnique(args),
+    updateMany: (args) => prisma.verificationToken.updateMany(args),
     deleteMany: (args) => prisma.verificationToken.deleteMany(args),
   },
   sendCode: createLoginCodeSender({

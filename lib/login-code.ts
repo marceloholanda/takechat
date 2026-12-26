@@ -7,10 +7,15 @@
  * server secret. A correct code is traded for a single-use random token, and
  * Auth.js consumes that token to create the session. A wrong code retires every
  * code still open for the address, so each code allows exactly one guess.
+ *
+ * A correct code keeps working for a few seconds after its first use. A double
+ * tap submits the form twice and the browser follows only the last response, so
+ * without that window the second request would report a correct code as invalid.
  */
 
 export const LOGIN_CODE_TTL_MS = 10 * 60 * 1000;
 export const LOGIN_CODE_COOLDOWN_MS = 60 * 1000;
+export const LOGIN_CODE_REPEAT_MS = 15 * 1000;
 const LINK_TOKEN_TTL_MS = 2 * 60 * 1000;
 const CODE_PATTERN = /^\d{6}$/;
 // Largest multiple of 1,000,000 below 2^32, so `value % 1_000_000` is unbiased.
@@ -32,6 +37,10 @@ export interface VerificationTokenStore {
   findUnique(args: {
     where: { identifier_token: { identifier: string; token: string } };
   }): Promise<VerificationTokenRow | null>;
+  updateMany(args: {
+    where: { identifier: string; token: string };
+    data: { expires: Date };
+  }): Promise<unknown>;
   deleteMany(args: { where: { identifier: string } }): Promise<unknown>;
 }
 
@@ -187,7 +196,15 @@ export function createLoginCodeService(options: LoginCodeServiceOptions) {
         return { ok: false };
       }
 
-      await store.deleteMany({ where: { identifier: email } });
+      // Shorten the code's life instead of deleting it, and never extend it, so
+      // repeats cannot keep it alive.
+      const repeatUntil = now() + LOGIN_CODE_REPEAT_MS;
+      if (row.expires.getTime() > repeatUntil) {
+        await store.updateMany({
+          where: { identifier: email, token: row.token },
+          data: { expires: new Date(repeatUntil) },
+        });
+      }
       const linkToken = newLinkToken();
       await store.create({
         data: {

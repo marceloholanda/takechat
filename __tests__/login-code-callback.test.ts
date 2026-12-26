@@ -100,6 +100,13 @@ function setup() {
           null
         );
       },
+      updateMany: async ({ where, data }) => {
+        for (const row of memory.verification) {
+          if (row.identifier === where.identifier && row.token === where.token) {
+            row.expires = data.expires;
+          }
+        }
+      },
       deleteMany: async ({ where }) => {
         for (let index = memory.verification.length - 1; index >= 0; index -= 1) {
           if (memory.verification[index].identifier === where.identifier) {

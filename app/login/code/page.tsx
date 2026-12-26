@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requestLoginCode } from "@/app/login/actions";
+import { SubmitOnceButton } from "@/components/submit-once-button";
 import { getI18n } from "@/lib/i18n/server";
 import { isPublicDemoHost } from "@/lib/env";
 
@@ -82,12 +83,9 @@ export default async function LoginCodePage({
               />
             </div>
 
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 rounded bg-accent px-6 py-3.5 text-sm font-semibold text-white shadow-indigo-500/25 transition-all hover:shadow-indigo-500/30"
-            >
+            <SubmitOnceButton className="w-full inline-flex items-center justify-center gap-2 rounded bg-accent px-6 py-3.5 text-sm font-semibold text-white shadow-indigo-500/25 transition-all hover:shadow-indigo-500/30 disabled:opacity-60">
               {t("Sign in")}
-            </button>
+            </SubmitOnceButton>
           </form>
 
           <form action={requestLoginCode} className="mt-5 text-center">
