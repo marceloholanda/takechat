@@ -6,6 +6,8 @@
  * library, so the pages that use it stay light on a phone.
  */
 
+import { clamp, createProgram, createRandom, ease, rotation } from "@/lib/nucleo/gl";
+
 export type SceneShape = "ring" | "bubble" | "heart";
 
 export interface SceneOptions {
@@ -43,22 +45,6 @@ const FOV = (30 * Math.PI) / 180;
 // Half extents that contain every shape, used to fit the cloud to the canvas.
 const HALF_WIDTH = 1.72;
 const HALF_HEIGHT = 1.68;
-
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const clamp = (x: number, min = 0, max = 1) => Math.min(max, Math.max(min, x));
-const ease = (x: number) => {
-  const c = clamp(x);
-  return c * c * (3 - 2 * c);
-};
 
 function createCloud(count: number): Cloud {
   return {
@@ -339,43 +325,6 @@ void main() {
   gl_FragColor = vec4(q*b*k, 1.);
 }`;
 
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
-}
-
-function createProgram(gl: WebGLRenderingContext) {
-  const vertex = compile(
-    gl,
-    gl.VERTEX_SHADER,
-    `precision highp float;\n${VERTEX}`
-  );
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
-}
-
-/** Column-major rotation, in the order X, then Y, then Z. */
-function rotation(x: number, y: number, z: number): Float32Array {
-  const [cx, sx, cy, sy, cz, sz] = [
-    Math.cos(x), Math.sin(x), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z),
-  ];
-  return new Float32Array([
-    cy * cz, cx * sz + sx * sy * cz, sx * sz - cx * sy * cz,
-    -cy * sz, cx * cz - sx * sy * sz, sx * cz + cx * sy * sz,
-    sy, -sx * cy, cx * cy,
-  ]);
-}
-
 /* ------------------------------- scene ------------------------------- */
 
 /**
@@ -401,7 +350,7 @@ export function mountScene(
     depth: false,
     powerPreference: "high-performance",
   });
-  const program = gl ? createProgram(gl) : null;
+  const program = gl ? createProgram(gl, VERTEX, FRAGMENT) : null;
   if (!gl || !program) return null;
   host.appendChild(canvas);
 

@@ -3,259 +3,196 @@
 /**
  * Overview charts
  *
- * Visual summary of the posts already loaded for the Overview page. They take
- * their data from the same response as the tiles and the table, so they follow
- * the same account and range selection.
+ * Everything drawn from the posts already loaded for the Overview page. One
+ * metric is chosen at the top and the chart, the selected post and the ranking
+ * all follow it.
  */
 
-import type { Locale } from "@/lib/i18n";
-import { useI18n } from "@/lib/i18n/provider";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
+import { Bracket } from "@/components/nucleo/ui";
+import ColumnChart from "@/components/overview/column-chart";
+import { BestTimes, GroupBars, InteractionDots } from "@/components/overview/insight-blocks";
+import { formatLabel, METRIC_LABELS } from "@/components/overview/labels";
+import PostDetail from "@/components/overview/post-detail";
+import PostsRanking from "@/components/overview/posts-ranking";
+import { formatCompact, formatPercent } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { groupPosts, METRICS, recentChange, type Metric } from "@/lib/overview-insights";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-// Same values as the theme tokens in globals.css: the chart library writes them
-// into SVG attributes, where CSS variables are not read.
-const ACCENT = "#b79cff";
-const SECOND = "#edebf3";
-const GRID_COLOR = "#2c2938";
-const AXIS_TEXT = "#a9a4bb";
-const PIE_COLORS = [ACCENT, SECOND, "#7c62c9", "#6b6685"];
-const TOOLTIP = {
-  contentStyle: {
-    background: "#0b0a11",
-    border: "1px solid #5b5670",
-    borderRadius: 0,
-    fontSize: 12,
-  },
-  labelStyle: { color: "#ffffff" },
-  itemStyle: { color: "#e6e4ec" },
-  cursor: { fill: "#181622" },
-} as const;
-const LEGEND = { fontSize: 12, textTransform: "uppercase" } as const;
-const TOP_POSTS = 5;
-const CAPTION_LENGTH = 28;
+// Columns that stay wide enough to hit with a finger, and with a mouse.
+const COLUMNS_ON_PHONE = 24;
+const COLUMNS_ON_DESKTOP = 50;
+const WIDE = "(min-width: 768px)";
+
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 interface OverviewChartsProps {
   posts: OverviewPost[];
-  totals: {
-    views: number;
-    reach: number;
-    likes: number;
-    comments: number;
-    saved: number;
-    shares: number;
-  };
+  totals: Record<Metric, number>;
   insightsAvailable: boolean;
-}
-
-function formatCompact(n: number, locale: Locale): string {
-  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(n) >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString(locale);
-}
-
-function formatDay(iso: string, locale: Locale): string {
-  return new Date(iso).toLocaleDateString(locale, {
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function truncate(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+  /** True when the posts come from more than one account. */
+  manyAccounts: boolean;
+  /** Follower chart, placed between the insights and the ranking. */
+  children: ReactNode;
 }
 
 export default function OverviewCharts({
   posts,
   totals,
   insightsAvailable,
+  manyAccounts,
+  children,
 }: OverviewChartsProps) {
   const { t, locale } = useI18n();
+  const [metric, setMetric] = useState<Metric>(insightsAvailable ? "reach" : "likes");
+  const [picked, setPicked] = useState<string | null>(null);
+  const wide = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(WIDE).matches,
+    () => true
+  );
 
-  if (posts.length === 0) return null;
+  if (posts.length === 0) {
+    return (
+      <>
+        <p className="border-t border-border pt-6 text-muted">{t("No posts found")}</p>
+        {children}
+      </>
+    );
+  }
 
-  // Oldest first, so the bars read as a timeline.
+  // Oldest first, so the columns read as a timeline.
   const timeline = [...posts]
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-    .map((post) => ({
-      label: formatDay(post.timestamp, locale),
-      views: post.views ?? 0,
-      reach: post.reach ?? 0,
-    }));
+    .slice(-(wide ? COLUMNS_ON_DESKTOP : COLUMNS_ON_PHONE));
+  const values = timeline.map((post) => post[metric] ?? 0);
+  const best = values.indexOf(Math.max(...values));
+  const found = timeline.findIndex((post) => post.id === picked);
+  const selected = found === -1 ? best : found;
+  const post = timeline[selected];
+  const day = (iso: string) =>
+    new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
 
-  const topPosts = [...posts]
-    .sort((a, b) => (b.reach ?? 0) - (a.reach ?? 0))
-    .slice(0, TOP_POSTS)
-    .map((post) => ({
-      label: post.caption
-        ? truncate(post.caption, CAPTION_LENGTH)
-        : t("{type} post", { type: post.mediaType }),
-      reach: post.reach ?? 0,
-    }));
-
-  const interactionMix = [
-    { name: t("Likes"), value: totals.likes },
-    { name: t("Comments"), value: totals.comments },
-    { name: t("Saved"), value: totals.saved },
-    { name: t("Shares"), value: totals.shares },
-  ].filter((item) => item.value > 0);
-
-  const formatLegend = (value: string) => (
-    <span className="text-foreground">{value}</span>
-  );
-  const formatTooltip = (value: unknown) => Number(value).toLocaleString(locale);
+  const usesReach = posts.some((item) => item.reach !== null);
+  const formats = groupPosts(posts, (item) => item.mediaType);
+  const accounts = groupPosts(posts, (item) => item.username);
 
   return (
-    <div className="space-y-10">
-      <div className="border-t border-border pt-4">
-        <h2 className="bracket">
-          {t("Views and reach per post")}
-        </h2>
-        <div className="reveal mt-6 h-56 sm:h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={timeline}
-              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
-            >
-              <CartesianGrid
-                vertical={false}
-                stroke={GRID_COLOR}
-                strokeDasharray="3 3"
-              />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: AXIS_TEXT, fontSize: 12 }}
-                stroke={GRID_COLOR}
-                tickLine={false}
-                minTickGap={16}
-              />
-              <YAxis
-                tickFormatter={(value) => formatCompact(Number(value), locale)}
-                tick={{ fill: AXIS_TEXT, fontSize: 12 }}
-                stroke={GRID_COLOR}
-                tickLine={false}
-                width={52}
-              />
-              <Tooltip formatter={formatTooltip} {...TOOLTIP} />
-              <Legend iconType="square" iconSize={9} wrapperStyle={LEGEND} formatter={formatLegend} />
-              <Bar
-                dataKey="views"
-                name={t("Views")}
-                fill={ACCENT}
-                isAnimationActive={false}
-              />
-              <Bar
-                dataKey="reach"
-                name={t("Reach")}
-                fill={SECOND}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+    <div className="space-y-12">
+      <div>
+        {/* The totals are also the metric switch. */}
+        <div role="group" aria-label={t("Metric")} className="grid grid-cols-2 gap-x-5 sm:grid-cols-3 lg:grid-cols-6">
+          {METRICS.map((name) => {
+            const change = recentChange(posts, name);
+            const active = name === metric;
+            const missing = posts.every((item) => item[name] === null);
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={active}
+                disabled={missing}
+                onClick={() => setMetric(name)}
+                className={`border-t pb-6 pt-3 text-left transition-colors ${
+                  active
+                    ? "border-accent shadow-[inset_0_1px_0_var(--color-accent)]"
+                    : "border-border hover:border-primary"
+                } disabled:opacity-50`}
+              >
+                <span className={`block truncate text-xs ${active ? "text-accent" : "text-muted"}`}>
+                  {active ? `[${t(METRIC_LABELS[name])}]` : t(METRIC_LABELS[name])}
+                </span>
+                <span className="figure mt-2 block text-4xl">
+                  {missing ? "—" : formatCompact(totals[name], locale)}
+                </span>
+                {change !== null && !missing && (
+                  <span className={`mt-1.5 block text-xs ${change >= 0 ? "text-success" : "text-error"}`}>
+                    {change >= 0 ? "+" : ""}
+                    {formatPercent(change, locale)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+        <p className="text-xs text-muted">
+          {t("Tap a number to change the chart.")}
+          {METRICS.some((name) => recentChange(posts, name) !== null) &&
+            ` ${t("Percentages compare the average of the newer half of these posts with the older half.")}`}
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-14">
-        <div className="border-t border-border pt-4">
-          <h2 className="bracket">
-            {t("Interaction mix")}
-          </h2>
-          {interactionMix.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted">
-              {t("No interactions recorded yet")}
-            </p>
-          ) : (
-            <div className="reveal mt-4 h-56 sm:h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={interactionMix}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius="55%"
-                    outerRadius="80%"
-                    paddingAngle={2}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {interactionMix.map((item, index) => (
-                      <Cell
-                        key={item.name}
-                        fill={PIE_COLORS[index % PIE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={formatTooltip} {...TOOLTIP} />
-                  <Legend iconType="square" iconSize={9} wrapperStyle={LEGEND} formatter={formatLegend} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
+      <div className="grid gap-10 border-t border-border pt-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+        <section className="min-w-0">
+          <Bracket>{t("{metric} per post", { metric: t(METRIC_LABELS[metric]) })}</Bracket>
+          <p className="mt-1 text-muted">
+            {timeline.length < posts.length
+              ? t("The {count} most recent posts. Tap or drag to see each one.", { count: timeline.length })
+              : t("Tap or drag to see each post.")}
+          </p>
+          <ColumnChart
+            // A new set of posts is a new drawing.
+            key={`${timeline.length}-${timeline[0].id}`}
+            title={t("{metric} per post", { metric: t(METRIC_LABELS[metric]) })}
+            values={values}
+            names={timeline.map((item) => `${day(item.timestamp)}, ${item.caption ?? item.mediaType}`)}
+            selected={selected}
+            onSelect={(index) => setPicked(timeline[index].id)}
+            label={post[metric] === null ? "—" : post[metric].toLocaleString(locale)}
+          />
+          <div aria-hidden="true" className="flex justify-between text-xs text-muted">
+            <span>{day(timeline[0].timestamp)}</span>
+            <span>{day(timeline[timeline.length - 1].timestamp)}</span>
+          </div>
+        </section>
+        <PostDetail post={post} posts={posts} metric={metric} />
+      </div>
 
-        <div className="border-t border-border pt-4">
-          <h2 className="bracket">
-            {t("Top posts by reach")}
-          </h2>
-          {!insightsAvailable ? (
-            <p className="py-12 text-center text-sm text-muted">
-              {t("Reach unavailable for these posts.")}
-            </p>
-          ) : (
-            <div className="reveal mt-4 h-56 sm:h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={topPosts}
-                  layout="vertical"
-                  margin={{ top: 4, right: 16, bottom: 0, left: 0 }}
-                >
-                  <CartesianGrid
-                    horizontal={false}
-                    stroke={GRID_COLOR}
-                    strokeDasharray="3 3"
-                  />
-                  <XAxis
-                    type="number"
-                    tickFormatter={(value) =>
-                      formatCompact(Number(value), locale)
-                    }
-                    tick={{ fill: AXIS_TEXT, fontSize: 12 }}
-                    stroke={GRID_COLOR}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="label"
-                    width={120}
-                    tick={{ fill: AXIS_TEXT, fontSize: 12 }}
-                    stroke={GRID_COLOR}
-                    tickLine={false}
-                  />
-                  <Tooltip formatter={formatTooltip} {...TOOLTIP} />
-                  <Bar
-                    dataKey="reach"
-                    name={t("Reach")}
-                    fill={ACCENT}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+      <PostsRanking
+        posts={posts}
+        metric={metric}
+        onMetricChange={setMetric}
+        showAccount={manyAccounts}
+      />
+
+      <div className="grid gap-12 lg:grid-cols-2 lg:gap-14">
+        <div className="space-y-12">
+          <BestTimes posts={posts} />
+          <InteractionDots
+            items={(["likes", "comments", "saved", "shares"] as const)
+              .filter((name) => posts.some((item) => item[name] !== null))
+              .map((name) => ({ name: t(METRIC_LABELS[name]), value: totals[name] }))}
+          />
+        </div>
+        <div className="space-y-12">
+          {manyAccounts && accounts.length > 1 && (
+            <GroupBars
+              title={t("By account")}
+              groups={accounts}
+              nameOf={(key) => `@${key}`}
+              usesReach={usesReach}
+            />
+          )}
+          {formats.length > 1 && (
+            <GroupBars
+              title={t("By format")}
+              groups={formats}
+              nameOf={(key) => {
+                const name = formatLabel(key);
+                return name ? t(name) : key;
+              }}
+              usesReach={usesReach}
+            />
           )}
         </div>
       </div>
+
+      {children}
     </div>
   );
 }

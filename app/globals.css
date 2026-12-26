@@ -272,6 +272,34 @@ select:focus-visible {
     color: var(--color-zinc-500);
   }
 
+  /* Goes through the posts of the column chart. */
+  .post-slider {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    appearance: none;
+    background: radial-gradient(circle, var(--color-border-hover) 1.3px, transparent 1.6px) 0 50% / 7px 7px repeat-x;
+    cursor: grab;
+  }
+  .post-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border: 9px solid var(--color-background);
+    background: var(--color-primary);
+    outline: 1px solid var(--color-primary);
+  }
+  .post-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border: 9px solid var(--color-background);
+    border-radius: 0;
+    background: var(--color-primary);
+    outline: 1px solid var(--color-primary);
+  }
+
   /* Six digits spread over the whole field. The width follows the letters, so
      they never touch the edges. */
   .code-field {
@@ -351,6 +379,9 @@ select:focus-visible {
 
   .rise {
     animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .grow-dot {
+    animation: grow-dot 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
   .reveal {
     animation: reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
@@ -444,6 +475,11 @@ html:has(.menu-dialog[open]) {
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+@keyframes grow-dot {
+  from {
+    transform: scale(0);
   }
 }
 @keyframes reveal {

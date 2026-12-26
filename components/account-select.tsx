@@ -27,14 +27,14 @@ export default function AccountSelect({
 }: AccountSelectProps) {
   const { t } = useI18n();
   return (
-    <label className="flex flex-col gap-2 text-sm">
+    <label className="flex min-w-0 flex-col gap-2 text-sm">
       <span className="text-xs uppercase text-muted">
         {label ?? t("Instagram account")}
       </span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="field min-w-52"
+        className="field px-2.5 tracking-tight sm:min-w-52 sm:px-3.5"
       >
         {includeAll && <option value="all">{t("All accounts")}</option>}
         {accounts.map((account) => (

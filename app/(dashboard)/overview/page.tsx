@@ -3,32 +3,20 @@
 /**
  * Instagram Overview Page
  *
- * Aggregate reach/engagement across your recent posts, plus a per-post table.
+ * Aggregate reach/engagement across your recent posts, with charts and a ranking.
  * Views / reach / saved / shares come from Instagram media insights (requires
  * the insights permission); likes and comments are always available.
  */
 
-import type { Locale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/provider";
 import { useEffect, useState } from "react";
 import AccountSelect from "@/components/account-select";
 import { DotBlock, LoadingLabel, PageHead } from "@/components/nucleo/ui";
-import StatCard from "@/components/stat-card";
 import FollowerChart from "@/components/follower-chart";
 import OverviewCharts from "@/components/overview-charts";
+import { formatPercent } from "@/lib/format";
+import { engagementRate } from "@/lib/overview-insights";
 import type { OverviewResponse } from "@/app/api/instagram/overview/route";
-
-function formatNumber(n: number | null, locale: Locale): string {
-  if (n === null) return "—";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString(locale);
-}
-
-function formatDate(iso: string, locale: Locale): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
-}
 
 const COUNT_OPTIONS = [
   { value: "25", label: "Last 25" },
@@ -125,6 +113,7 @@ export default function OverviewPage() {
 
   const { totals, posts, accounts, insightsAvailable, followers, followerHistory } =
     data;
+  const engagement = engagementRate(posts);
 
   return (
     <div className="space-y-10">
@@ -139,10 +128,11 @@ export default function OverviewPage() {
             {/* Kept out of the numbers below: those sum the selected posts,
                 whereas this is a current account-level total. */}
             {followers !== null && ` · ${followers.toLocaleString(locale)} ${t("followers")}`}
+            {engagement !== null && ` · ${formatPercent(engagement, locale)} ${t("engagement")}`}
           </>
         }
         actions={
-          <>
+          <div className="grid w-full grid-cols-[1.2fr_1fr] items-end gap-2 sm:flex sm:w-auto">
             {accounts.length > 1 && (
               <AccountSelect
                 accounts={accounts.map((a) => ({
@@ -159,7 +149,7 @@ export default function OverviewPage() {
               <select
                 value={count}
                 onChange={(e) => handleCountChange(e.target.value)}
-                className="field"
+                className="field px-2.5 tracking-tight sm:px-3.5"
               >
                 {COUNT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -168,10 +158,10 @@ export default function OverviewPage() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="btn">
+            <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="btn col-span-2">
               {refreshing ? t("Refreshing...") : t("Refresh")}
             </button>
-          </>
+          </div>
         }
       />
 
@@ -197,99 +187,15 @@ export default function OverviewPage() {
         </div>
       )}
 
-      {/* Aggregate totals */}
-      <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label={t("Views")} value={formatNumber(totals.views, locale)} />
-        <StatCard label={t("Reach")} value={formatNumber(totals.reach, locale)} />
-        <StatCard label={t("Likes")} value={formatNumber(totals.likes, locale)} />
-        <StatCard label={t("Comments")} value={formatNumber(totals.comments, locale)} />
-        <StatCard label={t("Saved")} value={formatNumber(totals.saved, locale)} />
-        <StatCard label={t("Shares")} value={formatNumber(totals.shares, locale)} />
-      </div>
-
-      {/* Visual breakdown of the selected posts */}
       <OverviewCharts
         posts={posts}
         totals={totals}
         insightsAvailable={insightsAvailable}
-      />
-
-      {/* Follower trend — account-level, independent of the post range */}
-      <FollowerChart data={followerHistory} followers={followers} />
-
-      {/* Per-post table */}
-      <div className="border-t border-border pt-4">
-        <h2 className="bracket mb-4">{t("Posts")}</h2>
-        {posts.length === 0 ? (
-          <p className="text-sm text-muted py-8 text-center">{t("No posts found")}</p>
-        ) : (
-          // Eight metric columns can't compress into a phone; let the table keep
-          // its natural width and scroll inside the panel instead.
-          <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase text-muted border-b border-border">
-                  <th className="py-2 pr-4 font-medium">{t("Post")}</th>
-                  <th className="py-2 px-3 font-medium text-right">{t("Views")}</th>
-                  <th className="py-2 px-3 font-medium text-right">{t("Reach")}</th>
-                  <th className="py-2 px-3 font-medium text-right">{t("Likes")}</th>
-                  <th className="py-2 px-3 font-medium text-right">{t("Comments")}</th>
-                  <th className="py-2 px-3 font-medium text-right">{t("Saved")}</th>
-                  <th className="py-2 px-3 font-medium text-right">{t("Shares")}</th>
-                  <th className="py-2 pl-3 font-medium text-right">{t("Date")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {posts.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="border-b border-border last:border-0"
-                  >
-                    <td className="py-3 pr-4 max-w-xs">
-                      {!data.account && <span className="block text-xs text-muted">@{p.username}</span>}
-                      {p.permalink ? (
-                        <a
-                          href={p.permalink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-foreground hover:text-accent truncate block"
-                        >
-                          {p.caption || t("{type} post", { type: p.mediaType })}
-                        </a>
-                      ) : (
-                        <span className="text-foreground truncate block">
-                          {p.caption || t("{type} post", { type: p.mediaType })}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-right text-muted">
-                      {formatNumber(p.views, locale)}
-                    </td>
-                    <td className="py-3 px-3 text-right text-muted">
-                      {formatNumber(p.reach, locale)}
-                    </td>
-                    <td className="py-3 px-3 text-right text-muted">
-                      {formatNumber(p.likes, locale)}
-                    </td>
-                    <td className="py-3 px-3 text-right text-muted">
-                      {formatNumber(p.comments, locale)}
-                    </td>
-                    <td className="py-3 px-3 text-right text-muted">
-                      {formatNumber(p.saved, locale)}
-                    </td>
-                    <td className="py-3 px-3 text-right text-muted">
-                      {formatNumber(p.shares, locale)}
-                    </td>
-                    <td className="py-3 pl-3 text-right text-zinc-500">
-                      {formatDate(p.timestamp, locale)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+        manyAccounts={!data.account}
+      >
+        {/* Account-level, independent of the post range. */}
+        <FollowerChart data={followerHistory} followers={followers} />
+      </OverviewCharts>
     </div>
   );
 }
