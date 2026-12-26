@@ -2,11 +2,10 @@
 
 import { useI18n } from "@/lib/i18n/provider";
 
-
 /**
- * Stat Card
+ * Stat
  *
- * Metric panel with label, value, and optional trend.
+ * One number under its name, with an optional trend.
  */
 
 interface StatCardProps {
@@ -19,11 +18,11 @@ interface StatCardProps {
 export default function StatCard({ label, value, trend, trendUp }: StatCardProps) {
   const { t } = useI18n();
   return (
-    <div className="panel rounded p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="text-2xl font-semibold text-foreground mt-1">{value}</p>
+    <div className="border-t border-border pt-3">
+      <p className="truncate text-xs uppercase text-muted">{label}</p>
+      <p className="figure mt-2 text-4xl">{value}</p>
       {trend && (
-        <p className={`text-xs mt-1 ${trendUp ? "text-success" : "text-error"}`}>
+        <p className={`mt-1 text-xs ${trendUp ? "text-success" : "text-error"}`}>
           {trendUp ? t("Up") : t("Down")} {trend}
         </p>
       )}

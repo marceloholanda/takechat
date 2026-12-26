@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import Sidebar from "@/components/sidebar";
+import BottomNav from "@/components/bottom-nav";
+import MainMenu from "@/components/main-menu";
 import TopBar from "@/components/top-bar";
+import { useRef } from "react";
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -17,34 +18,27 @@ export default function DashboardShell({
   instagramUsername,
   instagramAccountCount,
 }: DashboardShellProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  // A native dialog keeps the focus inside, closes with Escape and gives the
+  // focus back to the button that opened it.
+  const menu = useRef<HTMLDialogElement>(null);
+  const openMenu = () => menu.current?.showModal();
 
   return (
-    // h-dvh, not h-screen: on mobile browsers the URL bar eats into 100vh, which
-    // would push the composer and pagination controls below the fold.
-    <div className="flex h-dvh overflow-hidden bg-background">
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        workspaceName={workspaceName}
+    <div className="flex min-h-dvh flex-col bg-background">
+      <TopBar
+        onMenuClick={openMenu}
+        instagramUsername={instagramUsername}
+        instagramAccountCount={instagramAccountCount}
       />
-
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <TopBar
-          onMenuClick={() => setSidebarOpen(true)}
-          instagramUsername={instagramUsername}
-          instagramAccountCount={instagramAccountCount}
-        />
-
-        {/* overflow-x-hidden: enabling vertical scrolling makes the browser
-            allow horizontal scrolling too, which lets a wide child drag the
-            whole page sideways on a phone. */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="px-4 lg:px-8 py-5 sm:py-6 max-w-7xl mx-auto">
-            {children}
-          </div>
-        </main>
-      </div>
+      <main
+        // overflow-x-clip: a wide child must not drag the page sideways on a
+        // phone. clip, not hidden, so sticky blocks inside keep working.
+        className="w-full flex-1 overflow-x-clip px-5 pb-10 pt-5 lg:px-6"
+      >
+        {children}
+      </main>
+      <BottomNav onMenuClick={openMenu} />
+      <MainMenu ref={menu} workspaceName={workspaceName} />
     </div>
   );
 }

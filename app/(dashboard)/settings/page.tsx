@@ -3,6 +3,7 @@
 import LanguageSwitcher from "@/components/language-switcher";
 import { useI18n } from "@/lib/i18n/provider";
 import { Suspense, useEffect, useState } from "react";
+import { DotBlock, LoadingLabel } from "@/components/nucleo/ui";
 import type { AccountOption } from "@/components/account-select";
 import { InstagramConnectNotice } from "@/components/instagram-connect-notice";
 
@@ -123,7 +124,19 @@ export default function SettingsPage() {
   }
 
   if (loading) {
-    return <div className="panel rounded p-8 h-64" />;
+    return (
+      <div className="space-y-8">
+        <h1 className="page-title">{t("Settings")}</h1>
+        <LoadingLabel title={t("Loading")} detail={t("Loading your settings")} />
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="border-t border-border pt-5">
+            <DotBlock className="h-[14px] w-48" />
+            <DotBlock className="mt-5 h-[7px] w-full max-w-xl" />
+            <DotBlock className="mt-3 h-[7px] w-full max-w-sm" />
+          </div>
+        ))}
+      </div>
+    );
   }
 
   const accounts = data?.instagramAccounts ?? [];
@@ -132,7 +145,9 @@ export default function SettingsPage() {
     membersData?.currentUserRole === "ADMIN";
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="space-y-9">
+      <h1 className="page-title">{t("Settings")}</h1>
+
       {/* Surfaces the ?instagram= code the OAuth routes redirect back with.
           Needs a Suspense boundary: useSearchParams in a prerendered client
           page fails the production build without one. */}
@@ -140,39 +155,39 @@ export default function SettingsPage() {
         <InstagramConnectNotice />
       </Suspense>
 
-      <section className="panel rounded p-4 sm:p-6 space-y-3">
-        <h2 className="text-base font-semibold">{t("Interface language")}</h2>
-        <LanguageSwitcher />
-        <p className="text-sm text-muted">{t("Saved in this browser. Campaign messages stay unchanged.")}</p>
+      <section className="grid gap-5 border-t border-border pt-5 lg:grid-cols-[260px_minmax(0,720px)] lg:gap-10">
+        <h2 className="bracket">{t("Interface language")}</h2>
+        <div className="space-y-3">
+          <LanguageSwitcher />
+          <p className="text-muted">{t("Saved in this browser. Campaign messages stay unchanged.")}</p>
+        </div>
       </section>
 
-
-      <section className="panel rounded p-4 sm:p-6">
-        <h2 className="text-base font-semibold mb-6">{t("Instagram Connection")}</h2>
+      <section className="grid gap-5 border-t border-border pt-5 lg:grid-cols-[260px_minmax(0,720px)] lg:gap-10">
+        <h2 className="bracket">{t("Instagram Connection")}</h2>
+        <div className="min-w-0">
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3 py-3 border-b border-border">
+          <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
             <div>
-              <p className="text-sm font-medium text-foreground">{t("Status")}</p>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-white">{t("Status")}</p>
+              <p className="mt-0.5 text-xs text-muted">
                 {t("Comment webhooks and private replies depend on this connection.")}
               </p>
             </div>
             <span
-              className={`px-3 py-1.5 rounded-full text-xs font-medium ${
-                accounts.length > 0
-                  ? "bg-success/10 text-success"
-                  : "bg-warning/10 text-warning"
+              className={`shrink-0 uppercase ${
+                accounts.length > 0 ? "text-success" : "text-warning"
               }`}
             >
               {accounts.length > 0 ? t("Connected") : t("Not connected")}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 py-3 border-b border-border">
+          <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
             <div>
-              <p className="text-sm font-medium text-foreground">{t("Accounts")}</p>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-white">{t("Accounts")}</p>
+              <p className="mt-0.5 text-xs text-muted">
                 {t(accounts.length === 1 ? "{count} connected Instagram profile" : "{count} connected Instagram profiles", { count: accounts.length })}
               </p>
             </div>
@@ -190,10 +205,10 @@ export default function SettingsPage() {
             {accounts.map((account) => (
               <div
                 key={account.id}
-                className="flex flex-col gap-3 rounded border border-border bg-surface/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-white">
                     @{account.username}
                   </p>
                   <p className="mt-1 text-xs text-muted">
@@ -207,7 +222,7 @@ export default function SettingsPage() {
                 <button
                   onClick={() => disconnectInstagram(account.id)}
                   disabled={busy === `disconnect:${account.id}`}
-                  className="inline-flex items-center justify-center rounded border border-error/20 px-4 py-2 text-sm font-medium text-error transition-all hover:border-error/40 hover:bg-error/10 disabled:opacity-50"
+                  className="btn btn-danger"
                 >
                   {busy === `disconnect:${account.id}`
                     ? t("Disconnecting...")
@@ -218,18 +233,20 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-border flex gap-3">
+        <div className="mt-4 flex">
           <a
             href="/api/instagram/connect"
-            className="px-4 py-2 rounded text-sm font-medium transition-colors bg-accent text-white hover:bg-accent-hover"
+            className="btn btn-primary"
           >
             {t("Connect using your own Meta app")}
           </a>
         </div>
+        </div>
       </section>
 
-      <section className="panel rounded p-4 sm:p-6">
-        <h2 className="text-base font-semibold mb-6">{t("Team")}</h2>
+      <section className="grid gap-5 border-t border-border pt-5 lg:grid-cols-[260px_minmax(0,720px)] lg:gap-10">
+        <h2 className="bracket">{t("Team")}</h2>
+        <div className="min-w-0">
         <div className="space-y-3">
           {membersData?.members.map((member) => (
             <div
@@ -237,12 +254,12 @@ export default function SettingsPage() {
               className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-0"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p className="truncate text-white">
                   {member.user.name ?? member.user.email ?? t("Unknown member")}
                 </p>
                 <p className="text-xs text-muted">{member.user.email}</p>
               </div>
-              <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted">
+              <span className="tag uppercase">
                 {label(member.role)}
               </span>
             </div>
@@ -251,17 +268,17 @@ export default function SettingsPage() {
 
         {membersData?.invitations.length ? (
           <div className="mt-6 border-t border-border pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="mb-3 text-xs uppercase text-muted">
               {t("Pending invites")}
             </p>
             <div className="space-y-3">
               {membersData.invitations.map((invitation) => (
                 <div
                   key={invitation.id}
-                  className="flex flex-col gap-3 rounded border border-border bg-surface/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
+                    <p className="truncate text-white">
                       {invitation.email}
                     </p>
                     <p className="truncate text-xs text-muted">
@@ -274,7 +291,7 @@ export default function SettingsPage() {
                       onClick={() =>
                         void navigator.clipboard?.writeText(invitation.inviteUrl)
                       }
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-border-hover hover:text-foreground"
+                      className="btn"
                     >
                       {t("Copy")}
                     </button>
@@ -282,7 +299,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={() => removeInvitation(invitation.id)}
                       disabled={busy === `invite:${invitation.id}`}
-                      className="rounded-lg border border-error/20 px-3 py-1.5 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                      className="btn btn-danger"
                     >
                       {t("Revoke")}
                     </button>
@@ -300,18 +317,20 @@ export default function SettingsPage() {
           >
             <input
               type="email"
+              aria-label={t("Email")}
               value={inviteEmail}
               onChange={(event) => setInviteEmail(event.target.value)}
               placeholder="teammate@agency.com"
-              className="rounded border border-border bg-surface px-4 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent/40"
+              className="field"
               required
             />
             <select
+              aria-label={t("Role")}
               value={inviteRole}
               onChange={(event) =>
                 setInviteRole(event.target.value as "ADMIN" | "MEMBER")
               }
-              className="rounded border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent/40"
+              className="field"
             >
               <option value="MEMBER">{t("Member")}</option>
               <option value="ADMIN">{t("Admin")}</option>
@@ -319,7 +338,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={busy === "invite"}
-              className="rounded bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="btn btn-primary"
             >
               {busy === "invite" ? t("Inviting...") : t("Invite")}
             </button>
@@ -328,22 +347,25 @@ export default function SettingsPage() {
             )}
           </form>
         )}
+        </div>
       </section>
 
-      <section className="panel rounded p-4 sm:p-6">
-        <h2 className="text-base font-semibold mb-6">{t("Usage")}</h2>
+      <section className="grid gap-5 border-t border-border pt-5 lg:grid-cols-[260px_minmax(0,720px)] lg:gap-10">
+        <h2 className="bracket">{t("Usage")}</h2>
+        <div className="min-w-0">
         <div className="flex items-center justify-between gap-3 py-3">
           <div>
-            <p className="text-sm font-medium text-foreground">
+            <p className="text-white">
               {t("DMs sent this month")}
             </p>
-            <p className="text-xs text-muted mt-0.5">
+            <p className="mt-0.5 text-xs text-muted">
               {t("Self-hosted — no plan limits.")}
             </p>
           </div>
-          <span className="text-sm font-semibold text-foreground">
-            {data?.workspace.dmsSentThisPeriod ?? 0}
+          <span className="figure text-4xl">
+            {(data?.workspace.dmsSentThisPeriod ?? 0).toLocaleString(locale)}
           </span>
+        </div>
         </div>
       </section>
     </div>

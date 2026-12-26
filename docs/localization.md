@@ -60,7 +60,7 @@ labels. For browser verification:
    route: the selected language, labels, and dates should remain consistent.
 3. In the campaign editor, change a message and toggle an option without saving.
    Switch languages: both draft values and the selected post should remain.
-4. Switch back to English, including on a narrow viewport using the sidebar.
+4. Switch back to English, including on a narrow viewport using the menu.
 5. Visit the landing page with no locale cookie: it should display Portuguese.
    Switch to English, reload, then open the sign-in screen; it should keep the
    selected language.

@@ -31,11 +31,10 @@ export interface FollowerChartPoint {
   delta: number | null;
 }
 
-// Colors read against the light chart surface (#ffffff): the accent line clears
-// 3:1 contrast and grid/axis text match the muted/border tokens. See globals.css.
-const SERIES_COLOR = "#f97316";
-const GRID_COLOR = "#e4e4e7";
-const AXIS_TEXT = "#71717a";
+// Same values as the accent, border and muted tokens in globals.css.
+const SERIES_COLOR = "#b79cff";
+const GRID_COLOR = "#2c2938";
+const AXIS_TEXT = "#a9a4bb";
 
 function formatCompact(n: number, locale: Locale): string {
   if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -67,7 +66,7 @@ function ChartTooltip({
   const point = payload[0].payload;
 
   return (
-    <div className="rounded border border-border bg-surface px-3 py-2 text-xs shadow-lg">
+    <div className="border border-border-hover bg-surface px-3 py-2 text-xs">
       <p className="text-muted">{formatDay(point.date, locale)}</p>
       <p className="mt-1 font-semibold text-foreground">
         {point.followers.toLocaleString(locale)} {t("followers")}
@@ -99,10 +98,10 @@ export default function FollowerChart({
     data.length > 1 ? data[data.length - 1].followers - data[0].followers : null;
 
   return (
-    <div className="panel rounded p-4 sm:p-6">
+    <div className="border-t border-border pt-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="bracket">
             {t("Followers over time")}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -124,7 +123,7 @@ export default function FollowerChart({
           <button
             type="button"
             onClick={() => setShowTable((v) => !v)}
-            className="rounded border border-border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-border-hover hover:text-foreground"
+            className="btn"
           >
             {showTable ? t("Show chart") : t("Show table")}
           </button>
@@ -132,7 +131,7 @@ export default function FollowerChart({
       </div>
 
       {data.length < 2 ? (
-        <div className="mt-6 rounded border border-border bg-surface/60 p-6 text-center">
+        <div className="mt-6 border border-border bg-surface p-6 text-center">
           <p className="text-sm text-foreground">{t("Collecting follower history")}</p>
           <p className="mt-1 text-sm text-muted">
             {data.length === 0
@@ -145,7 +144,7 @@ export default function FollowerChart({
         <div className="mt-4 max-h-72 overflow-y-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-zinc-500">
+              <tr className="border-b border-border text-left text-xs uppercase text-muted">
                 <th className="py-2 pr-4 font-medium">{t("Date")}</th>
                 <th className="py-2 px-3 font-medium text-right">{t("Followers")}</th>
                 <th className="py-2 pl-3 font-medium text-right">{t("Change")}</th>
@@ -169,7 +168,7 @@ export default function FollowerChart({
           </table>
         </div>
       ) : (
-        <div className="mt-6 h-56 sm:h-64">
+        <div className="reveal mt-6 h-56 sm:h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={data}
@@ -203,12 +202,12 @@ export default function FollowerChart({
                 cursor={{ stroke: GRID_COLOR, strokeWidth: 1 }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="followers"
                 stroke={SERIES_COLOR}
                 strokeWidth={2}
                 dot={false}
-                activeDot={{ r: 4, fill: SERIES_COLOR, stroke: "#ffffff", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: SERIES_COLOR, stroke: "#000000", strokeWidth: 2 }}
                 isAnimationActive={false}
               />
             </LineChart>

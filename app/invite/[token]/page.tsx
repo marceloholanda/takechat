@@ -39,18 +39,18 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-5 py-12">
-        <Link href="/" className="mb-8 text-sm font-bold text-cyan-100">
+      <div className="flex min-h-[80dvh] w-full max-w-2xl flex-col justify-center px-5 py-12 lg:px-6">
+        <Link href="/" className="mb-10 text-lg font-medium uppercase text-white">
           TakeChat
         </Link>
-        <section className="border border-white/10 bg-white/[0.035] p-8">
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-100">
+        <section>
+          <p className="bracket">
             {t("Workspace invitation")}
           </p>
-          <h1 className="mt-4 text-3xl font-black leading-tight text-white">
+          <h1 className="page-title mt-4">
             {t("Join {workspace}", { workspace: invitation.workspace.name })}
           </h1>
-          <p className="mt-4 text-sm leading-6 text-zinc-400">
+          <p className="mt-4 text-muted">
             {t("You were invited as {role} for {email}.", { role: label(invitation.role), email: invitation.email })}
           </p>
           <div className="mt-8">

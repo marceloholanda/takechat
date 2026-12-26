@@ -12,6 +12,7 @@ import type { Locale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/provider";
 import { useEffect, useState } from "react";
 import AccountSelect from "@/components/account-select";
+import { DotBlock, LoadingLabel, PageHead } from "@/components/nucleo/ui";
 import StatCard from "@/components/stat-card";
 import FollowerChart from "@/components/follower-chart";
 import OverviewCharts from "@/components/overview-charts";
@@ -87,26 +88,31 @@ export default function OverviewPage() {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="panel rounded p-4 h-24 sm:p-5">
-            <div className="h-4 w-16 bg-zinc-200 rounded" />
-            <div className="mt-3 h-6 w-20 bg-zinc-200/60 rounded" />
-          </div>
-        ))}
+      <div className="space-y-10">
+        <h1 className="page-title">{t("Overview")}</h1>
+        <LoadingLabel title={t("Loading")} detail={t("Reading your posts")} />
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="border-t border-border pt-3">
+              <DotBlock className="h-[7px] w-16" />
+              <DotBlock className="mt-3 h-[42px] w-28 max-w-full" />
+            </div>
+          ))}
+        </div>
+        <DotBlock className="h-[266px]" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="panel rounded p-8 text-center">
-        <p className="text-sm text-error">{error === "Failed to load overview" ? t("Failed to load overview") : error}</p>
-        <button type="button" onClick={refresh} disabled={refreshing} className="mr-4 text-sm text-accent hover:underline disabled:opacity-50">{t("Refresh")}</button>
+      <div role="alert" className="panel p-8 text-center">
+        <p className="mb-4 text-error">{error === "Failed to load overview" ? t("Failed to load overview") : error}</p>
+        <button type="button" onClick={refresh} disabled={refreshing} className="btn">{refreshing ? t("Refreshing...") : t("Try again")}</button>
         {error.includes("connect") && (
           <a
             href="/api/instagram/connect"
-            className="mt-4 inline-block text-sm text-accent hover:underline"
+            className="btn btn-primary ml-2"
           >
             {t("Connect Instagram")}
           </a>
@@ -121,63 +127,61 @@ export default function OverviewPage() {
     data;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {data.limitations?.map(note => <p key={note} className="text-sm text-muted">{note}</p>)}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-foreground">{t("Overview")}</h1>
-          <p className="text-sm text-muted mt-1">
+      <PageHead
+        title={t("Overview")}
+        description={
+          <>
             {data.provider !== "ZERNIO" && data.requestedCount === "all" ? t("All-time") : t("Recent")} —{" "}
             {t(totals.posts === 1 ? "{count} post" : "{count} posts", { count: totals.posts })} {data.account ? <>{t("from @")}{data.account.username}</> : `· ${t("All accounts")}`}
             {data.truncated ? t(" (capped at {count})", { count: totals.posts }) : ""}
-          </p>
-          {followers !== null && (
-            // Kept out of the tile row below: that row sums the selected posts,
-            // whereas this is a current account-level total.
-            <p className="mt-1 text-sm text-muted">
-              {followers.toLocaleString(locale)} {t("followers")}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="rounded border border-border px-3 py-2 text-sm font-medium hover:bg-surface-hover disabled:opacity-50">{refreshing ? t("Refreshing...") : t("Refresh")}</button>
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              {t("Range")}
-            </span>
-            <select
-              value={count}
-              onChange={(e) => handleCountChange(e.target.value)}
-              className="border-0 bg-transparent py-2 pr-1 text-sm text-foreground outline-none"
-            >
-              {COUNT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {t(o.label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {accounts.length > 1 && (
-            <AccountSelect
-              accounts={accounts.map((a) => ({
-                id: a.id,
-                username: a.username,
-                instagramId: a.id,
-              }))}
-              value={selectedAccountId}
-              onChange={handleAccountChange}
-            />
-          )}
-        </div>
-      </div>
+            {/* Kept out of the numbers below: those sum the selected posts,
+                whereas this is a current account-level total. */}
+            {followers !== null && ` · ${followers.toLocaleString(locale)} ${t("followers")}`}
+          </>
+        }
+        actions={
+          <>
+            {accounts.length > 1 && (
+              <AccountSelect
+                accounts={accounts.map((a) => ({
+                  id: a.id,
+                  username: a.username,
+                  instagramId: a.id,
+                }))}
+                value={selectedAccountId}
+                onChange={handleAccountChange}
+              />
+            )}
+            <label className="flex flex-col gap-2">
+              <span className="text-xs uppercase text-muted">{t("Range")}</span>
+              <select
+                value={count}
+                onChange={(e) => handleCountChange(e.target.value)}
+                className="field"
+              >
+                {COUNT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {t(o.label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="btn">
+              {refreshing ? t("Refreshing...") : t("Refresh")}
+            </button>
+          </>
+        }
+      />
 
       {data.unavailableAccounts.length > 0 && (
-        <p className="rounded border border-border p-4 text-sm text-muted">
+        <p className="border border-border p-4 text-muted">
           {t("Some accounts could not be loaded; totals are incomplete.")} {data.unavailableAccounts.map(name => `@${name}`).join(", ")}
         </p>
       )}
       {!insightsAvailable && (
-        <div className="panel rounded p-4 border border-border">
+        <div className="panel p-4 sm:p-5">
           <p className="text-sm text-foreground">
             {t("Views, reach, saved and shares need the insights permission.")}
           </p>
@@ -186,7 +190,7 @@ export default function OverviewPage() {
           </p>
           <a
             href="/api/instagram/connect"
-            className="mt-3 inline-block text-sm text-accent hover:underline"
+            className="btn mt-4"
           >
             {t("Reconnect Instagram")}
           </a>
@@ -194,7 +198,7 @@ export default function OverviewPage() {
       )}
 
       {/* Aggregate totals */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label={t("Views")} value={formatNumber(totals.views, locale)} />
         <StatCard label={t("Reach")} value={formatNumber(totals.reach, locale)} />
         <StatCard label={t("Likes")} value={formatNumber(totals.likes, locale)} />
@@ -214,17 +218,17 @@ export default function OverviewPage() {
       <FollowerChart data={followerHistory} followers={followers} />
 
       {/* Per-post table */}
-      <div className="panel rounded p-4 sm:p-6">
-        <h2 className="text-sm font-semibold text-foreground mb-4">{t("Posts")}</h2>
+      <div className="border-t border-border pt-4">
+        <h2 className="bracket mb-4">{t("Posts")}</h2>
         {posts.length === 0 ? (
           <p className="text-sm text-muted py-8 text-center">{t("No posts found")}</p>
         ) : (
           // Eight metric columns can't compress into a phone; let the table keep
           // its natural width and scroll inside the panel instead.
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-zinc-500 border-b border-border">
+                <tr className="text-left text-xs uppercase text-muted border-b border-border">
                   <th className="py-2 pr-4 font-medium">{t("Post")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Views")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Reach")}</th>

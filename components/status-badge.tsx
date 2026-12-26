@@ -25,7 +25,7 @@ export default function StatusBadge({ status }: StatusBadgeProps) {
   const config = statusConfig[status] ?? statusConfig.PENDING;
 
   return (
-    <span className={`shrink-0 whitespace-nowrap text-sm ${config.text}`}>
+    <span className={`shrink-0 whitespace-nowrap uppercase ${config.text}`}>
       {t(config.label)}
     </span>
   );

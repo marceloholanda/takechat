@@ -498,6 +498,7 @@ export default function CampaignPreview(props: CampaignPreviewProps) {
 
   return (
     <div className="flex flex-col items-center gap-5">
+      <div className="ig-preview max-w-full">
       <Phone>
         {activeTab === "post" && (
           <PostScreen
@@ -561,18 +562,16 @@ export default function CampaignPreview(props: CampaignPreviewProps) {
           />
         )}
       </Phone>
+      </div>
 
-      <div className="inline-flex rounded-full bg-surface p-1">
+      <div className="flex flex-wrap justify-center gap-1.5">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => onTabChange(t.key)}
-            className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
-              activeTab === t.key
-                ? "bg-background font-medium text-foreground ring-1 ring-accent/40"
-                : "text-muted hover:text-foreground"
-            }`}
+            aria-pressed={activeTab === t.key}
+            className={`chip ${activeTab === t.key ? "chip-on" : ""}`}
           >
             {t.label}
           </button>

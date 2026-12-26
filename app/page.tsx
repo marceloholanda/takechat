@@ -2,7 +2,8 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import localFont from "next/font/local";
+import { BrandMark } from "@/components/nucleo/icons";
+import ParticleScene from "@/components/nucleo/particle-scene";
 import { DemoNotice } from "@/components/demo-notice";
 import { LandingLanguageSwitcher } from "@/components/landing-language-switcher";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -10,11 +11,6 @@ import { LOCALE_COOKIE } from "@/lib/i18n";
 import { landingCopy, type LandingCopy, type LandingLocale } from "@/lib/landing-copy";
 import "./landing.css";
 
-const geist = localFont({
-  src: "../public/fonts/geist-latin.woff2",
-  display: "swap",
-  weight: "100 900",
-});
 const CONTACT_URL = "mailto:marceloholcomercial@gmail.com";
 const LOGIN_URL = "/login";
 
@@ -36,7 +32,7 @@ function ReplyPreview({ copy }: { copy: LandingCopy["preview"] }) {
     <figure className="or-preview" aria-label={copy.ariaLabel}>
       <div className="or-preview-top">
         <span className="or-wordmark">
-          TakeChat<span aria-hidden="true">↗</span>
+          TakeChat
         </span>
         <span className="or-mono">{copy.heading}</span>
       </div>
@@ -86,7 +82,7 @@ function ReplyPreview({ copy }: { copy: LandingCopy["preview"] }) {
           <span className="or-mono">{copy.sender}</span>
           <p>{copy.message}</p>
           <span className="or-message-link">
-            {copy.link} <span aria-hidden="true">↗</span>
+            {copy.link} <span aria-hidden="true">-&gt;</span>
           </span>
         </div>
         <div className="or-delivered">
@@ -104,7 +100,7 @@ export default async function Home() {
 
   return (
     <I18nProvider locale={locale}>
-      <div id="top" className={`or-landing ${geist.className}`}>
+      <div id="top" className="or-landing">
         <a className="or-skip" href="#main">
           {copy.skipContent}
         </a>
@@ -112,7 +108,7 @@ export default async function Home() {
         <header className="or-header">
           <div className="or-container or-nav">
             <a className="or-wordmark" href="#top" aria-label={copy.nav.homeAria}>
-              TakeChat
+              <BrandMark size={36} /> TakeChat
             </a>
             <nav aria-label={copy.nav.mainAria}>
               <a href="#how">{copy.nav.how}</a>
@@ -124,15 +120,21 @@ export default async function Home() {
               <a className="or-nav-signin" href="/login">
                 {copy.nav.signIn}
               </a>
-              <a className="or-button or-button-small" href="/login">
-                {copy.nav.getStarted} <span aria-hidden="true">↗</span>
+              <a className="btn btn-primary or-nav-start" href="/login">
+                {copy.nav.getStarted} <span aria-hidden="true">-&gt;</span>
               </a>
             </div>
           </div>
         </header>
         <main id="main">
-          <section className="or-container or-hero">
-            <div className="or-hero-copy">
+          <section className="or-hero">
+            <ParticleScene
+              shapes={["ring", "bubble", "heart"]}
+              fit={0.9}
+              columns={[620, 0]}
+              className="or-hero-scene"
+            />
+            <div className="or-container or-hero-copy">
               <h1>
                 {copy.hero.title[0]}
                 <br />
@@ -140,8 +142,8 @@ export default async function Home() {
               </h1>
               <p className="or-lead">{copy.hero.description}</p>
               <div className="or-actions">
-                <a className="or-button or-button-primary" href={LOGIN_URL}>
-                  {copy.hero.setup} <span aria-hidden="true">↗</span>
+                <a className="btn btn-primary" href={LOGIN_URL}>
+                  {copy.hero.setup} <span aria-hidden="true">-&gt;</span>
                 </a>
                 <a className="or-text-link" href="#how">
                   {copy.hero.how} <span aria-hidden="true">↓</span>
@@ -149,7 +151,6 @@ export default async function Home() {
               </div>
               <p className="or-hero-note">{copy.hero.note}</p>
             </div>
-            <ReplyPreview copy={copy.preview} />
           </section>
           <div className="or-container or-principles">
             {copy.principles.map((principle) => (
@@ -162,6 +163,7 @@ export default async function Home() {
                 <div>
                   <h2>{copy.how.title}</h2>
                   <p>{copy.how.description}</p>
+                  <ReplyPreview copy={copy.preview} />
                 </div>
                 <ol className="or-steps">
                   {copy.how.steps.map((step, index) => (
@@ -201,7 +203,7 @@ export default async function Home() {
                     </div>
                     <p>{copy.setup.accountDescription}</p>
                     <a className="or-text-link" href={LOGIN_URL}>
-                      {copy.setup.detailsLink} <span aria-hidden="true">↗</span>
+                      {copy.setup.detailsLink} <span aria-hidden="true">-&gt;</span>
                     </a>
                   </article>
                 </div>
@@ -226,11 +228,11 @@ export default async function Home() {
             <h2>{copy.closing.title}</h2>
             <p>{copy.closing.description}</p>
             <div className="or-actions">
-              <a className="or-button or-button-primary" href={LOGIN_URL}>
-                {copy.closing.setup} <span aria-hidden="true">↗</span>
+              <a className="btn btn-primary" href={LOGIN_URL}>
+                {copy.closing.setup} <span aria-hidden="true">-&gt;</span>
               </a>
               <a className="or-text-link" href={CONTACT_URL}>
-                {copy.closing.contact} <span aria-hidden="true">↗</span>
+                {copy.closing.contact} <span aria-hidden="true">-&gt;</span>
               </a>
             </div>
           </section>
@@ -240,7 +242,7 @@ export default async function Home() {
             <div className="or-footer-top">
               <div>
                 <Link href="/" className="or-wordmark">
-                  TakeChat<span aria-hidden="true">↗</span>
+                  <BrandMark size={36} /> TakeChat
                 </Link>
                 <p>{copy.footer.description}</p>
               </div>

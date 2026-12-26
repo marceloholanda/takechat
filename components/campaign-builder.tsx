@@ -15,6 +15,7 @@
 import { useI18n } from "@/lib/i18n/provider";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DotBlock, LoadingLabel, Toggle } from "@/components/nucleo/ui";
 import AccountSelect, { type AccountOption } from "@/components/account-select";
 import PostPicker from "@/components/post-picker";
 import CampaignPreview, { type PreviewTab } from "@/components/campaign-preview";
@@ -72,7 +73,7 @@ function Section({
 }) {
   return (
     <div className="space-y-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <h2 className="bracket">{title}</h2>
       {children}
     </div>
   );
@@ -91,42 +92,20 @@ function Radio({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${
-        checked ? "border-accent bg-accent/5" : "border-border hover:border-border-hover"
+      role="radio"
+      aria-checked={checked}
+      className={`raw flex min-h-12 w-full items-center gap-3 border px-3.5 py-2.5 text-left transition-colors ${
+        checked ? "border-accent bg-surface" : "border-border hover:border-border-hover"
       }`}
     >
       <span
-        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
+        className={`grid h-4 w-4 shrink-0 place-items-center border ${
           checked ? "border-accent" : "border-zinc-500"
         }`}
       >
-        {checked && <span className="h-2 w-2 rounded-full bg-accent" />}
+        {checked && <span className="h-2 w-2 bg-accent" />}
       </span>
       <span className="flex-1 text-foreground">{children}</span>
-    </button>
-  );
-}
-
-function Toggle({
-  on,
-  onToggle,
-}: {
-  on: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-        on ? "bg-accent" : "bg-zinc-300"
-      }`}
-    >
-      <span
-        className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${
-          on ? "left-6" : "left-1"
-        }`}
-      />
     </button>
   );
 }
@@ -539,16 +518,22 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
   }
 
   if (loading) {
-    return <div className="panel h-64 rounded" />;
+    return (
+      <div className="space-y-8">
+        <LoadingLabel title={t("Loading")} detail={t("Loading the campaign")} />
+        <DotBlock className="h-[49px] w-72 max-w-full" />
+        <DotBlock className="h-[210px]" />
+      </div>
+    );
   }
 
   if (notFound) {
     return (
-      <div className="panel rounded p-8 text-center">
-        <p className="text-sm text-muted">{t("Campaign not found.")}</p>
+      <div className="border-t border-border pt-6">
+        <p className="text-muted">{t("Campaign not found.")}</p>
         <button
           onClick={() => router.push("/campaigns")}
-          className="mt-4 rounded border border-border px-4 py-2 text-sm text-muted hover:text-foreground"
+          className="btn mt-4"
         >
           {t("Back to campaigns")}
         </button>
@@ -559,7 +544,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
   return (
     <div className="space-y-6">
       {importQueue && (
-        <div className="rounded border border-accent/30 bg-accent/5 px-4 py-3 text-sm">
+        <div className="border border-accent/50 bg-surface px-4 py-3">
           <span className="font-medium text-foreground">
             {t("Importing {current} of {total}.", { current: importTotal - importQueue.length + 1, total: importTotal })}
           </span>{" "}
@@ -574,19 +559,17 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
         <div className="flex min-w-0 items-center gap-3">
           {mode === "edit" ? (
             <>
-              <span className="truncate text-sm font-semibold text-foreground">
+              <h1 className="page-title">
                 {name || t("Untitled campaign")}
-              </span>
+              </h1>
               <span
-                className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                  isActive ? "bg-success/15 text-success" : "bg-zinc-500/15 text-muted"
-                }`}
+                className={`shrink-0 uppercase ${isActive ? "text-success" : "text-warning"}`}
               >
                 {isActive ? t("LIVE") : t("PAUSED")}
               </span>
             </>
           ) : (
-            <span className="text-sm text-muted">{t("New campaign")}</span>
+            <h1 className="page-title">{t("New campaign")}</h1>
           )}
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -595,7 +578,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
               type="button"
               onClick={skipRow}
               disabled={saving}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
+              className="btn"
             >
               {importQueue.length > 1 ? t("Skip") : t("Skip & finish")}
             </button>
@@ -606,7 +589,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                 type="button"
                 onClick={() => handleSubmit(false)}
                 disabled={saving}
-                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
+                className="btn"
               >
                 {t("Stop")}
               </button>
@@ -615,7 +598,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                 type="button"
                 onClick={() => handleSubmit(true)}
                 disabled={saving}
-                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
+                className="btn"
               >
                 {t("Go Live")}
               </button>
@@ -624,7 +607,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
             type="button"
             onClick={() => handleSubmit(mode === "new" ? true : isActive)}
             disabled={saving}
-            className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+            className="btn btn-primary"
           >
             {saving ? t("Saving…") : mode === "new" ? t("Go Live") : t("Save changes")}
           </button>
@@ -633,25 +616,26 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
 
       {/* min-w-0 on the cells: a grid item defaults to min-width:auto, so a
           long string widens the whole page instead of wrapping. */}
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr] lg:gap-8">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-16">
       {/* Left: controls */}
-      <div className="space-y-8 min-w-0">
+      <div className="min-w-0 space-y-10">
         {error && (
-          <div className="rounded border border-error/20 bg-error/10 p-3 text-sm text-error">
+          <div className="border border-error/50 bg-surface p-3.5 text-error">
             {error}
           </div>
         )}
 
         <div className="space-y-3">
-          <label className="text-sm font-semibold text-foreground">
+          <label htmlFor="campaign-name" className="block uppercase text-foreground">
             {t("Campaign name")}{" "}
             <span className="font-normal text-muted">{t("(optional)")}</span>
           </label>
           <input
+            id="campaign-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("e.g. YC referral")}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+            className="field"
             maxLength={100}
           />
           {accounts.length > 1 && (
@@ -680,7 +664,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
             {t("a specific post or reel")}
           </Radio>
           {triggerScope === "specific" && (
-            <div className="rounded-lg border border-border p-2">
+            <div className="border border-border p-2">
               <PostPicker
                 selectedPostId={postId}
                 instagramAccountId={selectedAccountId}
@@ -716,13 +700,14 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                 value={keywordText}
                 onChange={(e) => setKeywordText(e.target.value)}
                 placeholder={t("Enter a word or multiple")}
-                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                className="field"
               />
               <p className="text-xs text-muted">{t("Use commas to separate words")}</p>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3 min-h-12 border border-border px-3.5 py-2.5">
                 <span className="text-sm text-foreground">{t("Match part of a word")}</span>
                 <Toggle
                   on={!wholeWordMatch}
+                  label={t("Match part of a word")}
                   onToggle={() => setWholeWordMatch(!wholeWordMatch)}
                 />
               </div>
@@ -739,13 +724,14 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
           >
             {t("any word")}
           </Radio>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 min-h-12 border border-border px-3.5 py-2.5">
             <span className="text-sm text-foreground">
               {t("also reply when someone DMs")}{" "}
               {matchMode === "any" ? t("anything") : t("these words")}
             </span>
             <Toggle
               on={dmTriggerEnabled}
+              label={t("also reply when someone DMs")}
               onToggle={() => setDmTriggerEnabled(!dmTriggerEnabled)}
             />
           </div>
@@ -756,12 +742,13 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                 : t("A DM containing any of these words gets the same reply, no comment needed.")}
             </p>
           )}
-          <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 min-h-12 border border-border px-3.5 py-2.5">
             <span className="text-sm text-foreground">
               {t("reply to their comments under the post")}
             </span>
             <Toggle
               on={publicReplyEnabled}
+              label={t("reply to their comments under the post")}
               onToggle={() => setPublicReplyEnabled(!publicReplyEnabled)}
             />
           </div>
@@ -778,7 +765,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                     }
                     placeholder={t("Sent you a DM! 📩")}
                     maxLength={1000}
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                    className="field"
                   />
                   {publicReplyMessages.length > 1 && (
                     <button
@@ -788,7 +775,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                           prev.filter((_, idx) => idx !== i)
                         )
                       }
-                      className="shrink-0 px-2 text-muted hover:text-error"
+                      className="grid h-11 w-11 shrink-0 place-items-center text-muted hover:text-error"
                       aria-label={t("Remove reply")}
                     >
                       ✕
@@ -802,7 +789,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                   onClick={() =>
                     setPublicReplyMessages((prev) => [...prev, ""])
                   }
-                  className="text-xs font-medium text-accent hover:underline"
+                  className="inline-flex min-h-11 items-center text-accent hover:underline"
                 >
                   {t("+ Add another reply")}
                 </button>
@@ -815,11 +802,12 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
         </Section>
 
         <Section title={t("They will get")}>
-          <div className="rounded-lg border border-border p-3">
-            <div className="flex items-center justify-between">
+          <div className="border border-border p-3.5">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-foreground">{t("an opening DM")}</span>
               <Toggle
                 on={openingDmEnabled}
+                label={t("an opening DM")}
                 onToggle={() => setOpeningDmEnabled(!openingDmEnabled)}
               />
             </div>
@@ -830,26 +818,27 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                   onChange={(e) => setOpeningDmMessage(e.target.value)}
                   placeholder={t("Hey there! I'm so happy you're here 😊")}
                   rows={3}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none resize-none"
+                  className="field resize-none"
                   maxLength={1000}
                 />
                 <input
                   value={openingDmButtonLabel}
                   onChange={(e) => setOpeningDmButtonLabel(e.target.value)}
                   placeholder={t("Send me the link")}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                  className="field"
                   maxLength={64}
                 />
               </div>
             )}
           </div>
-          <div className="mt-3 rounded-lg border border-border p-3">
-            <div className="flex items-center justify-between">
+          <div className="mt-3 border border-border p-3.5">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-foreground">
                 {t("a follow requirement first")}
               </span>
               <Toggle
                 on={requireFollow}
+                label={t("a follow requirement first")}
                 onToggle={() => setRequireFollow(!requireFollow)}
               />
             </div>
@@ -860,14 +849,14 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                   onChange={(e) => setFollowPromptMessage(e.target.value)}
                   placeholder={t("quick favor before i send your link. i don't make any money from this, it's free. if you want to support me, just don't unfollow after, and star the repo on github if it helps you. tap the button once you're following and i'll send it over")}
                   rows={3}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none resize-none"
+                  className="field resize-none"
                   maxLength={1000}
                 />
                 <input
                   value={followPromptButtonLabel}
                   onChange={(e) => setFollowPromptButtonLabel(e.target.value)}
                   placeholder={t("i'm following")}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                  className="field"
                   maxLength={20}
                 />
                 <p className="text-xs text-muted">
@@ -879,14 +868,14 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
         </Section>
 
         <Section title={t("And then, they will get")}>
-          <div className="rounded-lg border border-border p-3 space-y-2">
+          <div className="border border-border p-3.5 space-y-2">
             <span className="text-sm text-foreground">{t("a DM with a link")}</span>
             <textarea
               value={dmMessage}
               onChange={(e) => setDmMessage(e.target.value)}
               placeholder={t("Write a message")}
               rows={3}
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none resize-none"
+              className="field resize-none"
               maxLength={1000}
             />
             {linkOpen ? (
@@ -896,14 +885,14 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                   onChange={(e) => setTrackedDestinationUrl(e.target.value)}
                   onBlur={ensureLinkToken}
                   placeholder="https://yourlink.com/offer"
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                  className="field"
                 />
                 <input
                   value={linkButtonLabel}
                   onChange={(e) => setLinkButtonLabel(e.target.value)}
                   placeholder={t("Button label (e.g. Open link)")}
                   maxLength={20}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                  className="field"
                 />
                 {secondLinkOpen ? (
                   <div className="space-y-2 border-t border-border pt-2">
@@ -911,21 +900,21 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                       value={secondaryDestinationUrl}
                       onChange={(e) => setSecondaryDestinationUrl(e.target.value)}
                       placeholder="https://yourlink.com/second"
-                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                      className="field"
                     />
                     <input
                       value={secondaryButtonLabel}
                       onChange={(e) => setSecondaryButtonLabel(e.target.value)}
                       placeholder={t("Second button label")}
                       maxLength={20}
-                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                      className="field"
                     />
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setSecondLinkOpen(true)}
-                    className="w-full rounded-lg border border-border py-2 text-sm text-muted hover:text-foreground"
+                    className="btn w-full"
                   >
                     {t("+ Add A Second Link")}
                   </button>
@@ -935,7 +924,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
               <button
                 type="button"
                 onClick={() => setLinkOpen(true)}
-                className="w-full rounded-lg border border-border py-2 text-sm text-muted hover:text-foreground"
+                className="btn w-full"
               >
                 {t("+ Add A Link")}
               </button>
@@ -944,13 +933,14 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
               {"{link}"} {t("inserts the tracked link;")} {"{username}"} {t("personalizes.")}
             </p>
           </div>
-          <div className="mt-3 rounded-lg border border-border p-3">
-            <div className="flex items-center justify-between">
+          <div className="mt-3 border border-border p-3.5">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-foreground">
                 {t("a follow-up thank-you message")}
               </span>
               <Toggle
                 on={followUpEnabled}
+                label={t("a follow-up thank-you message")}
                 onToggle={() => setFollowUpEnabled(!followUpEnabled)}
               />
             </div>
@@ -961,7 +951,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                   onChange={(e) => setFollowUpMessage(e.target.value)}
                   placeholder={t("Btw just wanted to say thanks for following me, I appreciate the support 🙌")}
                   rows={3}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none resize-none"
+                  className="field resize-none"
                   maxLength={1000}
                 />
                 <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
@@ -976,7 +966,7 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                         Math.max(0, Math.min(1440, Math.floor(Number(e.target.value) || 0)))
                       )
                     }
-                    className="w-20 rounded-lg border border-border bg-surface px-2 py-1 text-sm text-foreground focus:border-accent/40 focus:outline-none"
+                    className="field w-24"
                   />
                   <span className="text-xs text-muted">
                     {t("minutes after the link")}
@@ -996,8 +986,8 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
 
       {/* Right: preview */}
       <div>
-        <p className="mb-4 text-sm text-muted">{t("Preview")}</p>
-        <div className="flex min-w-0 justify-center lg:sticky lg:top-6 lg:block">
+        <p className="bracket mb-4">{t("Preview")}</p>
+        <div className="flex min-w-0 justify-center lg:sticky lg:top-[calc(var(--top-bar)+1rem)] lg:block">
           <CampaignPreview
             tab={previewTab}
             onTabChange={setPreviewTab}

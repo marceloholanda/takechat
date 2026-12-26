@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+const jetbrains = localFont({
+  src: "../public/fonts/jetbrains-mono-latin-wght-normal.woff2",
+  display: "swap",
+  weight: "100 800",
+  variable: "--font-jetbrains",
+});
 
 export const metadata: Metadata = {
   title: "TakeChat - Instagram comment replies",
@@ -28,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#18181b",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
   // Installed on iOS the app owns the full screen, notch included; the safe
@@ -42,11 +50,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full dark">
+    <html lang="en" className={`h-full dark ${jetbrains.variable}`}>
       <body
         className="min-h-full bg-background text-foreground font-sans antialiased"
-        // Clears the home indicator when installed; 0 everywhere else.
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {children}
       </body>

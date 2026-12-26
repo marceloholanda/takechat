@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/lib/i18n/provider";
 import { useEffect, useState } from "react";
+import { DotBlock, LoadingLabel, PageHead } from "@/components/nucleo/ui";
 import StatusBadge from "@/components/status-badge";
 
 interface DiagnosticsData {
@@ -58,7 +59,7 @@ function formatDate(value: string, locale: string) {
 }
 
 function EmptyState({ label }: { label: string }) {
-  return <p className="py-5 text-center text-sm text-muted">{label}</p>;
+  return <p className="text-muted">{label}</p>;
 }
 
 function Section({
@@ -69,8 +70,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="panel rounded p-4 sm:p-6">
-      <h2 className="text-base font-semibold text-foreground">{title}</h2>
+    <section className="min-w-0 border-t border-border pt-4">
+      <h2 className="bracket">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -113,7 +114,14 @@ export default function DiagnosticsPage() {
   }, []);
 
   if (loading && !data) {
-    return <div className="panel rounded p-8 h-64" />;
+    return (
+      <div className="space-y-8">
+        <h1 className="page-title">{t("Production Diagnostics")}</h1>
+        <LoadingLabel title={t("Loading")} detail={t("Checking the system")} />
+        <DotBlock className="h-[84px]" />
+        <DotBlock className="h-[210px]" />
+      </div>
+    );
   }
 
   const workerAgeSeconds =
@@ -122,31 +130,29 @@ export default function DiagnosticsPage() {
       : Math.round(data.workerHealth.ageMs / 1000);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            {t("Production Diagnostics")}
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {t("Health, queues, webhook failures, billing events, and worker alerts.")}
-          </p>
-        </div>
-        <button
-          onClick={() => void refreshDiagnostics()}
-          className="rounded border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition hover:border-border-hover"
-        >
-          {t("Refresh")}
-        </button>
-      </div>
+    <div className="space-y-10">
+      <PageHead
+        title={t("Production Diagnostics")}
+        description={t("Health, queues, webhook failures, billing events, and worker alerts.")}
+        actions={
+          <button
+            type="button"
+            onClick={() => void refreshDiagnostics()}
+            disabled={loading}
+            className="btn"
+          >
+            {loading ? t("Refreshing...") : t("Refresh")}
+          </button>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-        <div className="panel rounded p-4 sm:p-5">
-          <p className="text-xs font-semibold uppercase text-muted">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-6">
+        <div className="col-span-2 border-t border-border pt-3">
+          <p className="text-xs uppercase text-muted">
             {t("Worker health")}
           </p>
           <p
-            className={`mt-3 text-2xl font-bold ${
+            className={`mt-2 text-3xl font-light tracking-tight ${
               data?.workerHealth.healthy ? "text-success" : "text-warning"
             }`}
           >
@@ -159,11 +165,11 @@ export default function DiagnosticsPage() {
           </p>
         </div>
         {["waiting", "active", "delayed", "failed"].map((key) => (
-          <div key={key} className="panel rounded p-4 sm:p-5">
-            <p className="text-xs font-semibold uppercase text-muted">
+          <div key={key} className="border-t border-border pt-3">
+            <p className="truncate text-xs uppercase text-muted">
               {t("Queue")} {label(key)}
             </p>
-            <p className="mt-3 text-2xl font-bold text-foreground">
+            <p className="figure mt-2 text-4xl">
               {data?.queueCounts[key] ?? 0}
             </p>
           </div>
@@ -176,13 +182,13 @@ export default function DiagnosticsPage() {
             {data.workerAlerts.map((alert) => (
               <div
                 key={`${alert.createdAt}-${alert.jobId ?? alert.message}`}
-                className="rounded border border-border bg-surface/50 p-4"
+                className="border border-border bg-surface p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                  <p className="min-w-0 flex-1 break-words text-sm font-semibold text-foreground">
+                  <p className="min-w-0 flex-1 break-words text-white">
                     {alert.message}
                   </p>
-                  <span className="shrink-0 rounded-full bg-error/10 px-2 py-1 text-xs font-semibold text-error">
+                  <span className="tag border-error/50 uppercase text-error">
                     {alert.level}
                   </span>
                 </div>
@@ -198,14 +204,14 @@ export default function DiagnosticsPage() {
         )}
       </Section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
         <Section title={t("Campaign DM Failures And Skips")}>
           {data?.dmFailures.length ? (
             <div className="space-y-3">
               {data.dmFailures.map((item) => (
                 <div key={item.id} className="border-b border-border pb-3 last:border-0">
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                    <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                    <p className="min-w-0 flex-1 truncate text-white">
                       {item.automation.name}
                     </p>
                     <StatusBadge status={item.status} />
@@ -229,7 +235,7 @@ export default function DiagnosticsPage() {
             <div className="space-y-3">
               {data.webhookFailures.map((event) => (
                 <div key={event.id} className="border-b border-border pb-3 last:border-0">
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-white">
                     {event.object ?? t("Instagram webhook")}
                   </p>
                   <p className="mt-1 text-xs text-error">
@@ -247,13 +253,13 @@ export default function DiagnosticsPage() {
         </Section>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
         <Section title={t("Token Refresh Failures")}>
           {data?.tokenRefreshFailures.length ? (
             <div className="space-y-3">
               {data.tokenRefreshFailures.map((event) => (
                 <div key={event.id} className="border-b border-border pb-3 last:border-0">
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-white">
                     {event.message}
                   </p>
                   <p className="mt-1 text-xs text-muted">
@@ -274,7 +280,7 @@ export default function DiagnosticsPage() {
           <div className="space-y-3">
             {data.operationalEvents.map((event) => (
               <div key={event.id} className="grid gap-2 border-b border-border pb-3 last:border-0 sm:grid-cols-[140px_1fr_auto]">
-                <p className="text-xs font-semibold text-muted">{event.source}</p>
+                <p className="text-xs text-muted">{event.source}</p>
                 <p className="text-sm text-foreground">{event.message}</p>
                 <p className="text-xs text-muted">{formatDate(event.createdAt, locale)}</p>
               </div>

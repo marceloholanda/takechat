@@ -10,6 +10,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Chip, DotBlock, LoadingLabel, PageHead, Toggle } from "@/components/nucleo/ui";
 import AccountSelect, { type AccountOption } from "@/components/account-select";
 import { readCache, writeCache } from "@/lib/client-cache";
 
@@ -64,7 +65,7 @@ interface Campaign {
 }
 
 export default function CampaignsPage() {
-  const { t, label } = useI18n();
+  const { t, label, locale } = useI18n();
   const router = useRouter();
   const [automations, setAutomations] = useState<Campaign[]>([]);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
@@ -258,10 +259,18 @@ export default function CampaignsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="panel rounded p-6 h-36" />
-        ))}
+      <div className="space-y-8">
+        <h1 className="page-title">{t("Campaigns")}</h1>
+        <LoadingLabel title={t("Loading")} detail={t("Loading your campaigns")} />
+        <div>
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="border-t border-border py-6">
+              <DotBlock className="h-[21px] w-56 max-w-full" />
+              <DotBlock className="mt-4 h-[7px] w-full max-w-xl" />
+              <DotBlock className="mt-3 h-[7px] w-40" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -279,38 +288,32 @@ export default function CampaignsPage() {
   });
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm text-muted">
-            {filtered.length !== automations.length
-              ? t("{count} of {total} campaigns", { count: filtered.length, total: automations.length })
-              : t(automations.length === 1 ? "{count} campaign" : "{count} campaigns", { count: automations.length })}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          {accounts.length > 1 && (
-            <AccountSelect
-              accounts={accounts}
-              value={selectedAccountId}
-              onChange={handleAccountChange}
-            />
-          )}
-          <Link
-            href="/campaigns/import"
-            className="flex-1 rounded border border-border px-4 py-2 text-center text-sm font-medium text-muted hover:text-foreground sm:flex-none"
-          >
-            {t("Import")}
-          </Link>
-          <Link
-            href="/campaigns/new"
-            className="flex-1 rounded bg-accent px-4 py-2 text-center text-sm font-medium text-white hover:bg-accent-hover sm:flex-none"
-          >
-            {t("New Campaign")}
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-7">
+      <PageHead
+        title={t("Campaigns")}
+        description={
+          filtered.length !== automations.length
+            ? t("{count} of {total} campaigns", { count: filtered.length, total: automations.length })
+            : t(automations.length === 1 ? "{count} campaign" : "{count} campaigns", { count: automations.length })
+        }
+        actions={
+          <>
+            {accounts.length > 1 && (
+              <AccountSelect
+                accounts={accounts}
+                value={selectedAccountId}
+                onChange={handleAccountChange}
+              />
+            )}
+            <Link href="/campaigns/import" className="btn flex-1 sm:flex-none">
+              {t("Import")}
+            </Link>
+            <Link href="/campaigns/new" className="btn btn-primary flex-1 sm:flex-none">
+              {t("New Campaign")}
+            </Link>
+          </>
+        }
+      />
 
       {/* Search + status filter */}
       {automations.length > 0 && (
@@ -319,22 +322,13 @@ export default function CampaignsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("Search campaigns by name, keyword, or message…")}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+            className="field"
           />
-          <div className="inline-flex shrink-0 rounded-lg bg-surface p-1">
+          <div className="flex shrink-0 gap-1.5">
             {(["all", "active", "paused"] as const).map((s) => (
-              <button
-                key={label(s)}
-                type="button"
-                onClick={() => setStatusFilter(s)}
-                className={`rounded-md px-3 py-1.5 text-sm capitalize transition-colors ${
-                  statusFilter === s
-                    ? "bg-background font-medium text-foreground ring-1 ring-accent/40"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                {label(s)}
-              </button>
+              <Chip key={s} active={statusFilter === s} onClick={() => setStatusFilter(s)}>
+                <span className="uppercase">{label(s)}</span>
+              </Chip>
             ))}
           </div>
         </div>
@@ -342,14 +336,14 @@ export default function CampaignsPage() {
 
       {/* Empty state */}
       {automations.length === 0 && (
-        <div className="panel rounded p-8 text-center sm:p-12">
-          <h3 className="text-lg font-semibold mb-2">{t("No campaigns yet")}</h3>
-          <p className="text-sm text-muted mb-6 max-w-sm mx-auto">
+        <div className="border-t border-border pt-6">
+          <h2 className="text-xl font-light tracking-tight text-white">{t("No campaigns yet")}</h2>
+          <p className="mb-6 mt-3 max-w-md text-muted">
             {t("Create your first comment-to-DM campaign to turn a post or reel into a measurable conversation flow.")}
           </p>
           <Link
             href="/campaigns/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-accent text-sm font-semibold text-white hover:bg-accent-hover transition-colors"
+            className="btn btn-primary"
           >
             {t("Create Campaign")}
           </Link>
@@ -358,222 +352,189 @@ export default function CampaignsPage() {
 
       {/* No matches for the current filter */}
       {automations.length > 0 && filtered.length === 0 && (
-        <div className="panel rounded p-8 text-center text-sm text-muted">
+        <div className="border-t border-border pt-6 text-muted">
           {t("No campaigns match your search.")}
         </div>
       )}
 
-      {/* Campaign cards */}
-      <div className="space-y-3">
+      {/* Campaigns */}
+      <div className="border-b border-border">
         {filtered.map((auto) => {
           const videoUrl = auto.postId ? videos[auto.postId] : undefined;
+          const thumbnail = auto.postId ? thumbnails[auto.postId] : undefined;
           return (
-          <div
-            key={auto.id}
-            onClick={() => router.push(`/campaigns/${auto.id}`)}
-            className="panel rounded p-4 hover:border-border-hover transition-all cursor-pointer"
-          >
-            {/* Wraps rather than compressing: on a phone the action buttons drop
-                to their own line instead of squeezing the campaign summary. */}
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-              {auto.postId && thumbnails[auto.postId] && (
-                videoUrl ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPlayingVideo({ url: videoUrl, postUrl: auto.postUrl });
-                    }}
-                    aria-label={t("Play reel preview")}
-                    className="shrink-0"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={thumbnails[auto.postId]}
-                      alt={t("Campaign reel")}
-                      className="w-12 h-12 rounded object-cover border border-border hover:border-border-hover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
+            <article
+              key={auto.id}
+              onClick={() => router.push(`/campaigns/${auto.id}`)}
+              className="group grid cursor-pointer gap-x-6 gap-y-4 border-t border-border py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)_auto] lg:items-start"
+            >
+              <div className="flex min-w-0 gap-4">
+                {thumbnail &&
+                  (videoUrl ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPlayingVideo({ url: videoUrl, postUrl: auto.postUrl });
                       }}
-                    />
-                  </button>
-                ) : (
-                  <a
-                    href={auto.postUrl ?? "#"}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="shrink-0"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={thumbnails[auto.postId]}
-                      alt={t("Campaign post")}
-                      className="w-12 h-12 rounded object-cover border border-border"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                  </a>
-                )
-              )}
-              <div className="min-w-[12rem] flex-1">
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <h3 className="text-sm font-semibold truncate">{auto.name}</h3>
-                  <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted">
-                    @{auto.instagramAccount.username}
-                  </span>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                      auto.isActive
-                        ? "bg-success/10 text-success"
-                        : "bg-zinc-500/10 text-muted"
-                    }`}
-                  >
-                    {auto.isActive ? t("Active") : t("Paused")}
-                  </span>
-                  {auto.pendingNextReel && (
-                    <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-warning">
-                      {t("Waiting for next reel")}
-                    </span>
-                  )}
-                  {auto.requireFollow && (
-                    <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
-                      {t("Follow gate")}
-                    </span>
-                  )}
-                  {auto.trackedLinks.length >= 2 && (
-                    <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
-                      {t("2 links")}
-                    </span>
-                  )}
-                </div>
-
-                {/* Keywords */}
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {auto.keywords.map((kw) => (
-                    <span
-                      key={kw}
-                      className="px-2 py-0.5 rounded-md bg-accent/10 text-accent text-xs font-medium border border-accent/10"
+                      aria-label={t("Play reel preview")}
+                      className="h-20 w-16 shrink-0"
                     >
-                      {kw}
-                    </span>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={thumbnail}
+                        alt={t("Campaign reel")}
+                        className="h-20 w-16 border border-border object-cover hover:border-accent"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </button>
+                  ) : (
+                    <a
+                      href={auto.postUrl ?? "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-20 w-16 shrink-0"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={thumbnail}
+                        alt={t("Campaign post")}
+                        className="h-20 w-16 border border-border object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </a>
                   ))}
-                </div>
-
-                {/* DM preview */}
-                <p className="text-sm text-muted truncate">&ldquo;{auto.dmMessage}{t("”")}</p>
-
-                {/* Tracked link sent */}
-                {auto.trackedLinks[0]?.trackedUrl && (
-                  <p className="mt-2 truncate font-mono text-xs text-zinc-500">
-                    {auto.trackedLinks[0].trackedUrl}
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-xl font-light leading-tight tracking-tight">
+                    <Link
+                      href={`/campaigns/${auto.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-white [overflow-wrap:anywhere] group-hover:text-accent"
+                    >
+                      {auto.name}
+                    </Link>
+                  </h2>
+                  <p className="mt-1 truncate text-xs">
+                    <span className={`uppercase ${auto.isActive ? "text-success" : "text-warning"}`}>
+                      {auto.isActive ? t("Active") : t("Paused")}
+                    </span>
+                    <span className="text-muted"> · @{auto.instagramAccount.username}</span>
                   </p>
-                )}
-
-                {/* Stats */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-xs text-zinc-500">
-                  <span className="font-medium text-foreground">
-                    {auto._count.dmLogs} {t("runs")}
-                  </span>
-                  <span>·</span>
-                  <span className="font-medium text-foreground">
-                    {auto.analytics.ctr}{t("% CTR")}
-                  </span>
-                  <span>·</span>
-                  <span>{auto.analytics.sent} {t("sent")}</span>
-                  <span>·</span>
-                  <span>{auto.analytics.skipped} {t("skipped")}</span>
-                  <span>·</span>
-                  <span>{auto.analytics.failed} {t("failed")}</span>
-                  <span>·</span>
-                  <span>{auto.analytics.clicks} {t("clicks")}</span>
-                </div>
-
-                {auto.analytics.topKeywords.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {auto.analytics.topKeywords.map((keyword) => (
-                      <span
-                        key={keyword.keyword}
-                        className="rounded-md border border-border bg-surface px-2 py-1 text-xs text-muted"
-                      >
-                        {keyword.keyword}: {keyword.count}
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {auto.keywords.map((kw) => (
+                      <span key={kw} className="tag border-accent/50 text-accent">
+                        {kw}
                       </span>
                     ))}
+                    {auto.pendingNextReel && (
+                      <span className="tag border-warning/40 text-warning">
+                        {t("Waiting for next reel")}
+                      </span>
+                    )}
+                    {auto.requireFollow && <span className="tag">{t("Follow gate")}</span>}
+                    {auto.trackedLinks.length >= 2 && <span className="tag">{t("2 links")}</span>}
                   </div>
+                  <p className="mt-3 truncate text-muted">&ldquo;{auto.dmMessage}{t("”")}</p>
+                  {auto.trackedLinks[0]?.trackedUrl && (
+                    <p className="mt-1 truncate text-xs text-zinc-500">
+                      {auto.trackedLinks[0].trackedUrl}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-0">
+                <dl className="grid grid-cols-3 gap-4">
+                  {(
+                    [
+                      [t("sent"), auto.analytics.sent],
+                      [t("clicks"), auto.analytics.clicks],
+                      [t("CTR"), `${auto.analytics.ctr.toLocaleString(locale)}%`],
+                    ] as const
+                  ).map(([name, value]) => (
+                    <div key={name} className="flex flex-col-reverse">
+                      <dt className="truncate text-xs uppercase text-muted">{name}</dt>
+                      <dd className="figure text-3xl">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-3 text-xs text-muted">
+                  {auto._count.dmLogs} {t("runs")} · {auto.analytics.skipped} {t("skipped")} ·{" "}
+                  {auto.analytics.failed} {t("failed")}
+                </p>
+                {auto.analytics.topKeywords.length > 0 && (
+                  <p className="mt-1 truncate text-xs text-muted">
+                    {auto.analytics.topKeywords
+                      .map((keyword) => `${keyword.keyword}: ${keyword.count}`)
+                      .join(" · ")}
+                  </p>
                 )}
               </div>
 
               {/* Actions */}
               <div
-                className="ml-auto flex items-center gap-2"
+                className="flex cursor-default items-center justify-between gap-2 lg:justify-end"
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* Copy reel URL */}
-                {auto.postUrl && (
-                  <button
-                    onClick={() => void copyReelUrl(auto)}
-                    className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-border-hover hover:text-foreground"
-                  >
-                    {copiedId === auto.id ? t("Copied!") : t("Copy URL")}
-                  </button>
-                )}
-                {/* Toggle */}
-                <button
-                  onClick={() => toggleActive(auto.id, auto.isActive)}
-                  className={`
-                    relative w-11 h-6 rounded-full transition-colors
-                    ${auto.isActive ? "bg-accent" : "bg-zinc-300"}
-                  `}
-                >
-                  <span
-                    className={`
-                      absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-sm
-                      ${auto.isActive ? "left-6" : "left-1"}
-                    `}
-                  />
-                </button>
-
-                {/* Kebab menu */}
-                <div className="relative">
-                  <button
-                    onClick={() =>
-                      setMenuOpenId((cur) => (cur === auto.id ? null : auto.id))
-                    }
-                    aria-label={t("More actions")}
-                    className="px-2 py-1 rounded text-lg leading-none text-muted hover:text-foreground"
-                  >
-                    ⋯
-                  </button>
-                  {menuOpenId === auto.id && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-10"
-                        onClick={() => setMenuOpenId(null)}
-                      />
-                      <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
-                        <button
-                          onClick={() => void duplicateAutomation(auto.id)}
-                          className="block w-full px-3 py-2 text-left text-sm text-foreground hover:bg-surface-hover"
-                        >
-                          {t("Duplicate")}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setMenuOpenId(null);
-                            void deleteAutomation(auto.id);
-                          }}
-                          className="block w-full px-3 py-2 text-left text-sm text-error hover:bg-surface-hover"
-                        >
-                          {t("Delete")}
-                        </button>
-                      </div>
-                    </>
+                <Toggle
+                  on={auto.isActive}
+                  onToggle={() => toggleActive(auto.id, auto.isActive)}
+                  label={`${auto.isActive ? t("Turn off campaign") : t("Turn on campaign")}: ${auto.name}`}
+                />
+                <div className="flex items-center gap-2">
+                  {auto.postUrl && (
+                    <button type="button" onClick={() => void copyReelUrl(auto)} className="btn">
+                      {copiedId === auto.id ? t("Copied!") : t("Copy URL")}
+                    </button>
                   )}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMenuOpenId((cur) => (cur === auto.id ? null : auto.id))
+                      }
+                      aria-label={t("More actions")}
+                      aria-expanded={menuOpenId === auto.id}
+                      className="btn w-11 px-0 text-lg"
+                    >
+                      ⋯
+                    </button>
+                    {menuOpenId === auto.id && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-10"
+                          onClick={() => setMenuOpenId(null)}
+                        />
+                        <div className="absolute right-0 z-20 mt-1 w-44 border border-border-hover bg-surface">
+                          <button
+                            type="button"
+                            onClick={() => void duplicateAutomation(auto.id)}
+                            className="block min-h-11 w-full px-4 text-left text-foreground hover:bg-surface-hover"
+                          >
+                            {t("Duplicate")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMenuOpenId(null);
+                              void deleteAutomation(auto.id);
+                            }}
+                            className="block min-h-11 w-full border-t border-border px-4 text-left text-error hover:bg-surface-hover"
+                          >
+                            {t("Delete")}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </article>
           );
         })}
       </div>
@@ -594,7 +555,7 @@ export default function CampaignsPage() {
                   href={playingVideo.postUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-zinc-300 hover:text-white"
+                  className="inline-flex min-h-11 items-center uppercase text-foreground hover:text-accent"
                 >
                   {t("Open on Instagram")}
                 </a>
@@ -602,7 +563,7 @@ export default function CampaignsPage() {
               <button
                 type="button"
                 onClick={() => setPlayingVideo(null)}
-                className="text-zinc-300 hover:text-white"
+                className="inline-flex min-h-11 items-center uppercase text-foreground hover:text-accent"
               >
                 {t("Close")}
               </button>
@@ -613,7 +574,7 @@ export default function CampaignsPage() {
               autoPlay
               loop
               playsInline
-              className="max-h-[80vh] max-w-full rounded-lg"
+              className="max-h-[80vh] max-w-full"
             />
           </div>
         </div>

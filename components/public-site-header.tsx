@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/nucleo/icons";
 
 interface PublicSiteHeaderProps {
   active?: "home" | "templates";
@@ -13,22 +14,27 @@ const navLinks = [
 
 export default function PublicSiteHeader({ active }: PublicSiteHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-background/85">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3" aria-label="TakeChat home">
-          <span className="text-lg font-bold text-white">TakeChat</span>
+    <header className="sticky top-0 z-40 bg-background">
+      <div className="mx-auto flex h-[4.75rem] w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-3 text-lg font-medium uppercase text-white"
+          aria-label="TakeChat home"
+        >
+          <BrandMark size={36} /> TakeChat
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center md:flex">
           {navLinks.map((link) => (
             <Link
               key={link.key}
               href={link.href}
-              className={`text-sm font-medium transition ${
-                active === link.key ? "text-white" : "text-zinc-400 hover:text-white"
+              aria-current={active === link.key ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center px-3 ${
+                active === link.key ? "text-accent" : "text-foreground hover:text-accent"
               }`}
             >
-              {link.label}
+              {active === link.key ? `[${link.label}]` : link.label}
             </Link>
           ))}
         </nav>
@@ -36,14 +42,11 @@ export default function PublicSiteHeader({ active }: PublicSiteHeaderProps) {
         <div className="flex items-center gap-2">
           <Link
             href="/login"
-            className="hidden px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:text-white sm:inline-flex"
+            className="hidden min-h-11 items-center px-3 uppercase text-muted hover:text-accent sm:inline-flex"
           >
             Sign in
           </Link>
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center bg-cyan-300 px-4 py-2 text-sm font-bold text-zinc-950 transition hover:bg-cyan-200"
-          >
+          <Link href="/login" className="btn btn-primary">
             Start free
           </Link>
         </div>

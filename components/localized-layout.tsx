@@ -11,7 +11,7 @@ export default async function LocalizedLayout({
   const { locale } = await getI18n();
   return (
     <I18nProvider locale={locale}>
-      <div className="flex justify-end px-5 pt-4">
+      <div className="flex min-h-[4.5rem] items-center justify-end px-5 lg:px-6">
         <LanguageSwitcher />
       </div>
       {children}

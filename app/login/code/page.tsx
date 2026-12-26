@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requestLoginCode } from "@/app/login/actions";
+import AuthShell from "@/components/auth-shell";
 import { SubmitOnceButton } from "@/components/submit-once-button";
 import { getI18n } from "@/lib/i18n/server";
 import { isPublicDemoHost } from "@/lib/env";
@@ -32,77 +33,60 @@ export default async function LoginCodePage({
   const callbackUrl = params.callbackUrl ?? "/dashboard";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-semibold text-foreground">TakeChat</h1>
+    <AuthShell
+      title={t("Enter your code")}
+      description={t("We sent a 6-digit code to {email}. It expires in 10 minutes.", { email })}
+    >
+      {params.error === "invalid" && (
+        <p role="alert" className="mb-5 text-error">
+          {t("That code is invalid or has expired. Request a new one below.")}
+        </p>
+      )}
+      {params.notice === "cooldown" && (
+        <p className="mb-5 text-warning">
+          {t("A code was sent a moment ago. Wait a minute before asking for another.")}
+        </p>
+      )}
+
+      <form method="post" action="/login/code/verify" className="space-y-5">
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="callbackUrl" value={callbackUrl} />
+        <div>
+          <label htmlFor="code" className="bracket mb-2 block">
+            {t("6-digit code")}
+          </label>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            minLength={6}
+            maxLength={6}
+            required
+            autoFocus
+            autoComplete="one-time-code"
+            placeholder="000000"
+            className="code-field"
+          />
         </div>
+        <SubmitOnceButton className="btn btn-primary min-h-12 w-full">
+          {t("Sign in")}
+        </SubmitOnceButton>
+      </form>
 
-        <div className="panel rounded p-8 shadow-black/40">
-          <h2 className="text-lg font-semibold text-foreground">
-            {t("Enter your code")}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            {t("We sent a 6-digit code to {email}. It expires in 10 minutes.", { email })}
-          </p>
-
-          {params.error === "invalid" && (
-            <p role="alert" className="mt-4 text-sm text-error">
-              {t("That code is invalid or has expired. Request a new one below.")}
-            </p>
-          )}
-          {params.notice === "cooldown" && (
-            <p className="mt-4 text-sm text-muted">
-              {t("A code was sent a moment ago. Wait a minute before asking for another.")}
-            </p>
-          )}
-
-          <form method="post" action="/login/code/verify" className="mt-6 space-y-5">
-            <input type="hidden" name="email" value={email} />
-            <input type="hidden" name="callbackUrl" value={callbackUrl} />
-            <div className="space-y-2">
-              <label
-                htmlFor="code"
-                className="block text-sm font-medium text-foreground"
-              >
-                {t("6-digit code")}
-              </label>
-              <input
-                id="code"
-                name="code"
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                minLength={6}
-                maxLength={6}
-                required
-                autoFocus
-                autoComplete="one-time-code"
-                placeholder="000000"
-                className="w-full px-4 py-3 rounded bg-surface border border-border text-center text-lg tracking-[0.4em] text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none transition-colors"
-              />
-            </div>
-
-            <SubmitOnceButton className="w-full inline-flex items-center justify-center gap-2 rounded bg-accent px-6 py-3.5 text-sm font-semibold text-white shadow-indigo-500/25 transition-all hover:shadow-indigo-500/30 disabled:opacity-60">
-              {t("Sign in")}
-            </SubmitOnceButton>
-          </form>
-
-          <form action={requestLoginCode} className="mt-5 text-center">
-            <input type="hidden" name="email" value={email} />
-            <input type="hidden" name="callbackUrl" value={callbackUrl} />
-            <button type="submit" className="text-sm text-accent hover:underline">
-              {t("Send a new code")}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm">
-            <Link href="/login" className="text-accent hover:underline">
-              {t("Use a different email")}
-            </Link>
-          </p>
-        </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6">
+        <form action={requestLoginCode}>
+          <input type="hidden" name="email" value={email} />
+          <input type="hidden" name="callbackUrl" value={callbackUrl} />
+          <button type="submit" className="min-h-11 text-accent hover:text-accent-hover">
+            {t("Send a new code")}
+          </button>
+        </form>
+        <Link href="/login" className="inline-flex min-h-11 items-center uppercase text-muted hover:text-accent">
+          {t("Use a different email")}
+        </Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }

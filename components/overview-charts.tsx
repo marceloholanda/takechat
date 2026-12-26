@@ -25,13 +25,25 @@ import {
 } from "recharts";
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
 
-// Colors read against the light chart surface (#ffffff), matching the follower
-// trend chart.
-const ACCENT = "#f97316";
-const MUTED = "#71717a";
-const GRID_COLOR = "#e4e4e7";
-const AXIS_TEXT = "#71717a";
-const PIE_COLORS = [ACCENT, "#fb923c", MUTED, "#d4d4d8"];
+// Same values as the theme tokens in globals.css: the chart library writes them
+// into SVG attributes, where CSS variables are not read.
+const ACCENT = "#b79cff";
+const SECOND = "#edebf3";
+const GRID_COLOR = "#2c2938";
+const AXIS_TEXT = "#a9a4bb";
+const PIE_COLORS = [ACCENT, SECOND, "#7c62c9", "#6b6685"];
+const TOOLTIP = {
+  contentStyle: {
+    background: "#0b0a11",
+    border: "1px solid #5b5670",
+    borderRadius: 0,
+    fontSize: 12,
+  },
+  labelStyle: { color: "#ffffff" },
+  itemStyle: { color: "#e6e4ec" },
+  cursor: { fill: "#181622" },
+} as const;
+const LEGEND = { fontSize: 12, textTransform: "uppercase" } as const;
 const TOP_POSTS = 5;
 const CAPTION_LENGTH = 28;
 
@@ -100,15 +112,18 @@ export default function OverviewCharts({
     { name: t("Shares"), value: totals.shares },
   ].filter((item) => item.value > 0);
 
+  const formatLegend = (value: string) => (
+    <span className="text-foreground">{value}</span>
+  );
   const formatTooltip = (value: unknown) => Number(value).toLocaleString(locale);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="panel rounded p-4 sm:p-6">
-        <h2 className="text-sm font-semibold text-foreground">
+    <div className="space-y-10">
+      <div className="border-t border-border pt-4">
+        <h2 className="bracket">
           {t("Views and reach per post")}
         </h2>
-        <div className="mt-6 h-56 sm:h-64">
+        <div className="reveal mt-6 h-56 sm:h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={timeline}
@@ -133,20 +148,18 @@ export default function OverviewCharts({
                 tickLine={false}
                 width={52}
               />
-              <Tooltip formatter={formatTooltip} />
-              <Legend />
+              <Tooltip formatter={formatTooltip} {...TOOLTIP} />
+              <Legend iconType="square" iconSize={9} wrapperStyle={LEGEND} formatter={formatLegend} />
               <Bar
                 dataKey="views"
                 name={t("Views")}
                 fill={ACCENT}
-                radius={[2, 2, 0, 0]}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="reach"
                 name={t("Reach")}
-                fill={MUTED}
-                radius={[2, 2, 0, 0]}
+                fill={SECOND}
                 isAnimationActive={false}
               />
             </BarChart>
@@ -154,9 +167,9 @@ export default function OverviewCharts({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-        <div className="panel rounded p-4 sm:p-6">
-          <h2 className="text-sm font-semibold text-foreground">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-14">
+        <div className="border-t border-border pt-4">
+          <h2 className="bracket">
             {t("Interaction mix")}
           </h2>
           {interactionMix.length === 0 ? (
@@ -164,7 +177,7 @@ export default function OverviewCharts({
               {t("No interactions recorded yet")}
             </p>
           ) : (
-            <div className="mt-4 h-56 sm:h-64">
+            <div className="reveal mt-4 h-56 sm:h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -174,6 +187,7 @@ export default function OverviewCharts({
                     innerRadius="55%"
                     outerRadius="80%"
                     paddingAngle={2}
+                    stroke="none"
                     isAnimationActive={false}
                   >
                     {interactionMix.map((item, index) => (
@@ -183,16 +197,16 @@ export default function OverviewCharts({
                       />
                     ))}
                   </Pie>
-                  <Tooltip formatter={formatTooltip} />
-                  <Legend />
+                  <Tooltip formatter={formatTooltip} {...TOOLTIP} />
+                  <Legend iconType="square" iconSize={9} wrapperStyle={LEGEND} formatter={formatLegend} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        <div className="panel rounded p-4 sm:p-6">
-          <h2 className="text-sm font-semibold text-foreground">
+        <div className="border-t border-border pt-4">
+          <h2 className="bracket">
             {t("Top posts by reach")}
           </h2>
           {!insightsAvailable ? (
@@ -200,7 +214,7 @@ export default function OverviewCharts({
               {t("Reach unavailable for these posts.")}
             </p>
           ) : (
-            <div className="mt-4 h-56 sm:h-64">
+            <div className="reveal mt-4 h-56 sm:h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={topPosts}
@@ -229,12 +243,11 @@ export default function OverviewCharts({
                     stroke={GRID_COLOR}
                     tickLine={false}
                   />
-                  <Tooltip formatter={formatTooltip} />
+                  <Tooltip formatter={formatTooltip} {...TOOLTIP} />
                   <Bar
                     dataKey="reach"
                     name={t("Reach")}
                     fill={ACCENT}
-                    radius={[0, 2, 2, 0]}
                     isAnimationActive={false}
                   />
                 </BarChart>

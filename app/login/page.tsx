@@ -1,6 +1,7 @@
 import { requestLoginCode } from "@/app/login/actions";
 import { getI18n } from "@/lib/i18n/server";
 import { getCampaignTemplate } from "@/lib/templates/campaign-templates";
+import AuthShell from "@/components/auth-shell";
 import { DemoNotice } from "@/components/demo-notice";
 import { isPublicDemoHost } from "@/lib/env";
 
@@ -27,29 +28,19 @@ export default async function LoginPage({
   const { t } = await getI18n();
   if (await isPublicDemoHost()) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6">
-        <div className="w-full max-w-md text-center">
-          <h1 className="text-2xl font-semibold text-foreground">
-            TakeChat
-          </h1>
-          <div className="panel rounded p-8 mt-8 shadow-black/40">
-            <h2 className="text-lg font-semibold text-foreground">
-              {t("Sign-in is off on this demo")}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
-              {t("This is the public demo — it doesn’t create real accounts or send DMs. To use TakeChat for real, clone it and run your own instance with your own Meta app and domain.")}
-            </p>
-            <a
-              href={SETUP_DOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded bg-accent px-6 py-3.5 text-sm font-semibold text-white shadow-indigo-500/25 transition-all hover:shadow-indigo-500/30"
-            >
-              {t("Clone it yourself")} <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
-      </div>
+      <AuthShell
+        title={t("Sign-in is off on this demo")}
+        description={t("This is the public demo — it doesn’t create real accounts or send DMs. To use TakeChat for real, clone it and run your own instance with your own Meta app and domain.")}
+      >
+        <a
+          href={SETUP_DOCS_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="btn btn-primary w-full"
+        >
+          {t("Clone it yourself")} <span aria-hidden="true">-&gt;</span>
+        </a>
+      </AuthShell>
     );
   }
 
@@ -70,68 +61,42 @@ export default async function LoginPage({
           : null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-semibold text-foreground">
-            TakeChat
-          </h1>
-          <p className="text-muted text-sm leading-relaxed mt-2">
-            {selectedTemplate
-              ? t("Sign in to use the {name} template.", { name: selectedTemplate.title })
-              : t("Sign in by email, then connect your Instagram professional account.")}
-          </p>
+    <AuthShell
+      title={t("Sign in")}
+      description={
+        selectedTemplate
+          ? t("Sign in to use the {name} template.", { name: selectedTemplate.title })
+          : t("Sign in by email, then connect your Instagram professional account.")
+      }
+    >
+      <DemoNotice variant="panel" />
+
+      {errorMessage && (
+        <p role="alert" className="mb-5 text-error">
+          {errorMessage}
+        </p>
+      )}
+
+      <form action={requestLoginCode} className="space-y-5">
+        <input type="hidden" name="callbackUrl" value={callbackUrl} />
+        <div>
+          <label htmlFor="email" className="bracket mb-2 block">
+            {t("Work email")}
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@company.com"
+            className="field min-h-12"
+          />
         </div>
-
-        <DemoNotice variant="panel" />
-
-        <div className="panel rounded p-8 shadow-black/40">
-          {selectedTemplate && (
-            <div className="mb-5 border border-accent/20 bg-accent/10 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-                {t("Template selected")}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-foreground">
-                {selectedTemplate.title}
-              </p>
-            </div>
-          )}
-
-          {errorMessage && (
-            <p role="alert" className="mb-5 text-sm text-error">
-              {errorMessage}
-            </p>
-          )}
-
-          <form action={requestLoginCode} className="space-y-5">
-            <input type="hidden" name="callbackUrl" value={callbackUrl} />
-            <div className="space-y-2">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-foreground"
-              >
-                {t("Work email")}
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="you@company.com"
-                className="w-full px-4 py-3 rounded bg-surface border border-border text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none transition-colors"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 rounded bg-accent px-6 py-3.5 text-sm font-semibold text-white shadow-indigo-500/25 transition-all hover:shadow-indigo-500/30"
-            >
-              {t("Email me a login code")}
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
+        <button type="submit" className="btn btn-primary min-h-12 w-full">
+          {t("Email me a login code")}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

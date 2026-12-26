@@ -7,9 +7,9 @@ import { useSearchParams } from "next/navigation";
 type Tone = "error" | "warning" | "success";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  error: "border-error/20 bg-error/10 text-error",
-  warning: "border-warning/20 bg-warning/10 text-warning",
-  success: "border-success/20 bg-success/10 text-success",
+  error: "border-error/50 bg-surface text-error",
+  warning: "border-warning/50 bg-surface text-warning",
+  success: "border-success/50 bg-surface text-success",
 };
 
 const MESSAGES: Record<string, { tone: Tone; title: StaticMessageKey; detail: StaticMessageKey }> = {
@@ -114,8 +114,8 @@ function Notice({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`rounded border p-4 text-sm ${TONE_CLASSES[tone]}`}>
-      <p className="font-semibold">{title}</p>
+    <div className={`border p-4 ${TONE_CLASSES[tone]}`}>
+      <p className="uppercase">{title}</p>
       <div className="mt-1 opacity-90">{children}</div>
     </div>
   );

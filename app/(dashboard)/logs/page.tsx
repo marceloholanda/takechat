@@ -6,8 +6,10 @@
  * Filterable, paginated table of DM logs.
  */
 
+import type { Locale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/provider";
 import { useEffect, useState, useCallback } from "react";
+import { Chip, DotBlock, PageHead } from "@/components/nucleo/ui";
 import AccountSelect, { type AccountOption } from "@/components/account-select";
 import StatusBadge from "@/components/status-badge";
 
@@ -39,6 +41,15 @@ const STATUS_FILTERS = [
   "SKIPPED_PLAN_LIMIT",
   "SKIPPED_DEDUP",
 ];
+
+function formatTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(locale, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function LogsPage() {
   const { t, label, locale } = useI18n();
@@ -100,127 +111,130 @@ export default function LogsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
+      <PageHead
+        title={t("DM Logs")}
+        description={
+          pagination
+            ? t("Showing {start}–{end} of {total}", {
+                start: pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1,
+                end: Math.min(pagination.page * pagination.limit, pagination.total),
+                total: pagination.total,
+              })
+            : t("Searching the logs")
+        }
+        actions={
+          accounts.length > 1 && (
+            <AccountSelect
+              accounts={accounts}
+              value={selectedAccountId}
+              onChange={handleAccountChange}
+            />
+          )
+        }
+      />
+
       {/* Filters */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {STATUS_FILTERS.map((status) => (
-            <button
-              key={status}
-              onClick={() => handleFilterChange(status)}
-              className={`
-                px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                ${
-                  statusFilter === status
-                    ? "bg-accent/15 text-accent border border-accent/20"
-                    : "bg-surface text-muted border border-border hover:border-border-hover hover:text-foreground"
-                }
-              `}
-            >
-              {label(status)}
-            </button>
-          ))}
-        </div>
-        {accounts.length > 1 && (
-          <AccountSelect
-            accounts={accounts}
-            value={selectedAccountId}
-            onChange={handleAccountChange}
-          />
-        )}
+      <div
+        role="group"
+        aria-label={t("Status")}
+        className="scroll-plain -mx-5 flex gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0"
+      >
+        {STATUS_FILTERS.map((status) => (
+          <Chip
+            key={status}
+            active={statusFilter === status}
+            onClick={() => handleFilterChange(status)}
+          >
+            {label(status)}
+          </Chip>
+        ))}
       </div>
 
-      {/* Table */}
-      <div className="panel rounded overflow-hidden">
-        {/* Six columns don't fit a phone; the table keeps its width and scrolls
-            horizontally inside the panel rather than crushing every cell. */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-left">
-                <th className="px-4 py-4 text-xs font-semibold text-muted uppercase tracking-wider sm:px-6">{t("Commenter")}</th>
-                <th className="px-4 py-4 text-xs font-semibold text-muted uppercase tracking-wider sm:px-6">{t("Comment")}</th>
-                <th className="px-4 py-4 text-xs font-semibold text-muted uppercase tracking-wider sm:px-6">{t("Campaign")}</th>
-                <th className="px-4 py-4 text-xs font-semibold text-muted uppercase tracking-wider sm:px-6">{t("Account")}</th>
-                <th className="px-4 py-4 text-xs font-semibold text-muted uppercase tracking-wider sm:px-6">{t("Status")}</th>
-                <th className="px-4 py-4 text-xs font-semibold text-muted uppercase tracking-wider sm:px-6">{t("Time")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading && (
-                <>
-                  {[...Array(5)].map((_, i) => (
-                    <tr key={i}>
-                      <td colSpan={6} className="px-4 py-4 sm:px-6">
-                        <div className="h-4 bg-surface-hover rounded" />
-                      </td>
-                    </tr>
-                  ))}
-                </>
-              )}
-              {!loading && logs.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-muted sm:px-6">
-                    {t("No logs found")}
-                  </td>
+      <div aria-busy={loading}>
+        {loading ? (
+          <div role="status" aria-label={t("Loading")} className="border-t border-border">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="border-b border-border py-4">
+                <DotBlock className="h-[14px] w-44" />
+                <DotBlock className="mt-2 h-[7px] w-full max-w-lg" />
+              </div>
+            ))}
+          </div>
+        ) : logs.length === 0 ? (
+          <p className="border-t border-border pt-6 text-muted">{t("No logs found")}</p>
+        ) : (
+          <>
+            {/* Six columns do not fit a phone, so there each log is a card. */}
+            <ul className="border-t border-border lg:hidden">
+              {logs.map((log) => (
+                <li key={log.id} className="border-b border-border py-3.5">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="truncate text-white">
+                      @{log.commenterName ?? log.commenterId.slice(0, 8)}
+                    </span>
+                    <StatusBadge status={log.status} />
+                  </div>
+                  <p className="mt-1 line-clamp-2">“{log.commentText}”</p>
+                  <p className="mt-1 truncate text-xs text-muted">
+                    {formatTime(log.createdAt, locale)} · {log.automation.name} · @
+                    {log.instagramAccount.username}
+                  </p>
+                </li>
+              ))}
+            </ul>
+
+            <table className="hidden w-full table-fixed lg:table">
+              <thead>
+                <tr className="border-y border-border text-left text-xs text-muted">
+                  <th className="w-[17%] py-3 pr-4 font-normal">{t("Commenter")}</th>
+                  <th className="py-3 pr-4 font-normal">{t("Comment")}</th>
+                  <th className="w-[18%] py-3 pr-4 font-normal">{t("Campaign")}</th>
+                  <th className="w-[15%] py-3 pr-4 font-normal">{t("Account")}</th>
+                  <th className="w-[12%] py-3 pr-4 font-normal">{t("Status")}</th>
+                  <th className="w-[13%] py-3 text-right font-normal">{t("Time")}</th>
                 </tr>
-              )}
-              {!loading &&
-                logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-surface-hover/50 transition-colors">
-                    <td className="px-4 py-4 sm:px-6">
-                      <span className="font-medium text-foreground">
-                        @{log.commenterName ?? log.commenterId.slice(0, 8)}
-                      </span>
+              </thead>
+              <tbody>
+                {logs.map((log) => (
+                  <tr key={log.id} className="border-b border-border hover:bg-surface">
+                    <td className="truncate py-3.5 pr-4 text-white">
+                      @{log.commenterName ?? log.commenterId.slice(0, 8)}
                     </td>
-                    <td className="px-4 py-4 max-w-[200px] sm:px-6">
-                      <span className="text-muted truncate block">{log.commentText}</span>
+                    <td className="truncate py-3.5 pr-4" title={log.commentText}>
+                      {log.commentText}
                     </td>
-                    <td className="px-4 py-4 sm:px-6">
-                      <span className="text-muted">{log.automation.name}</span>
+                    <td className="truncate py-3.5 pr-4 text-muted">{log.automation.name}</td>
+                    <td className="truncate py-3.5 pr-4 text-muted">
+                      @{log.instagramAccount.username}
                     </td>
-                    <td className="px-4 py-4 sm:px-6">
-                      <span className="text-muted">@{log.instagramAccount.username}</span>
-                    </td>
-                    <td className="px-4 py-4 sm:px-6">
+                    <td className="py-3.5 pr-4">
                       <StatusBadge status={log.status} />
                     </td>
-                    <td className="px-4 py-4 text-muted whitespace-nowrap sm:px-6">
-                      {new Date(log.createdAt).toLocaleString(locale, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                    <td className="whitespace-nowrap py-3.5 text-right text-muted">
+                      {formatTime(log.createdAt, locale)}
                     </td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </>
+        )}
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 border-t border-border sm:px-6">
-            <p className="text-xs text-muted">
-              {t("Showing {start}–{end} of {total}", {
-                start: (pagination.page - 1) * pagination.limit + 1,
-                end: Math.min(pagination.page * pagination.limit, pagination.total),
-                total: pagination.total,
-              })}
-            </p>
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3 pt-5">
               <button
                 disabled={page <= 1}
                 onClick={() => {
                   setLoading(true);
                   setPage(page - 1);
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted border border-border hover:text-foreground hover:border-border-hover transition-all disabled:opacity-30 disabled:pointer-events-none"
+                className="btn"
               >
                 {t("Previous")}
               </button>
-              <span className="text-xs text-muted px-2">
+              <span className="text-muted">
                 {page} / {pagination.totalPages}
               </span>
               <button
@@ -229,11 +243,10 @@ export default function LogsPage() {
                   setLoading(true);
                   setPage(page + 1);
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted border border-border hover:text-foreground hover:border-border-hover transition-all disabled:opacity-30 disabled:pointer-events-none"
+                className="btn"
               >
                 {t("Next")}
               </button>
-            </div>
           </div>
         )}
       </div>

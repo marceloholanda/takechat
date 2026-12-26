@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Leader, PageHead } from "@/components/nucleo/ui";
 import { useI18n } from "@/lib/i18n/provider";
 
 type Key = { id: string; name: string; expiresAt: string; revokedAt: string | null };
@@ -51,34 +52,76 @@ export default function IntegrationsPage() {
     finally { setBusy(false); }
   }
 
-  return <div className="mx-auto max-w-4xl space-y-6 p-6">
-    <h1 className="text-2xl font-semibold">{t("API & MCP")}</h1>
-    <p className="text-muted">{t("Workspace-scoped, read-only keys. No key can modify campaigns or send messages. Only admins and owners can manage keys.")}</p>
-    {notice && <p role="status">{notice}</p>}
-    <section className="space-y-3 rounded border border-border p-4">
-      <label className="block">{t("Key name")}<input maxLength={100} disabled={busy} className="w-full rounded border border-border p-2" value={name} onChange={e => setName(e.target.value)} /></label>
-      <label className="block">{t("Key lifetime")}<select disabled={busy} value={days} onChange={e => setDays(Number(e.target.value))} className="ml-3 rounded border border-border p-2">
-        {[30, 60, 90].map(value => <option key={value} value={value}>{t("{days} days", { days: value })}</option>)}
-      </select></label>
-      <p className="text-sm text-muted">{t("Applies only to new keys. Existing expiration dates do not change.")}</p>
-      <button disabled={busy || !name.trim()} onClick={create} className="rounded bg-accent px-4 py-2 text-white disabled:opacity-50">{t("Create key for {days} days", { days })}</button>
-      {token && <div role="status" className="space-y-2">
-        <p>{t("Shown once. Store securely; never put keys in URLs, screenshots or GitHub.")}</p>
-        <input aria-label={t("New service key")} type="password" readOnly value={token} className="w-full rounded border border-border p-2" />
-        <button onClick={() => navigator.clipboard.writeText(token).catch(() => setNotice(t("Could not copy key. Use a secure HTTPS connection.")))}>{t("Copy")}</button>
-        <button className="ml-4" onClick={() => setToken("")}>{t("Hide key")}</button>
-      </div>}
-    </section>
-    <section className="space-y-3">{keys.map(key => <div key={key.id} className="rounded border border-border p-4">
-      <strong>{key.name}</strong>
-      <p className="text-sm">campaigns:read · {t("Expires: {date}", { date: new Date(key.expiresAt).toLocaleDateString(locale) })}</p>
-      {key.revokedAt ? <span>{t("Revoked")}</span> : <button disabled={busy} onClick={() => revoke(key)} className="text-red-500">{t("Revoke key")}</button>}
-    </div>)}</section>
-    <section className="space-y-2 text-sm">
-      <h2 className="font-semibold">{t("Connection")}</h2>
-      <p>MCP: <code>/api/mcp</code> · REST: <code>/api/v1/campaigns</code></p>
-      <p>{t("Streamable HTTP with an Authorization: Bearer header. This server does not provide OAuth; use a client that supports custom headers.")}</p>
-      <p>{t("Campaign lists are limited to 100. Use get_campaign for complete settings and destination links; clicks are raw requests, not unique recipients.")}</p>
-    </section>
-  </div>;
+  const section = "grid gap-5 border-t border-border pt-5 lg:grid-cols-[260px_minmax(0,720px)] lg:gap-10";
+
+  return (
+    <div className="space-y-9">
+      <PageHead
+        title={t("API & MCP")}
+        description={t("Workspace-scoped, read-only keys. No key can modify campaigns or send messages. Only admins and owners can manage keys.")}
+      />
+      {notice && <p role="status" className="border border-warning/50 bg-surface p-4 text-warning">{notice}</p>}
+
+      <section className={section}>
+        <h2 className="bracket">{t("Create key for {days} days", { days })}</h2>
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+            <label className="block space-y-2">
+              <span className="block text-xs uppercase text-muted">{t("Key name")}</span>
+              <input maxLength={100} disabled={busy} className="field" value={name} onChange={e => setName(e.target.value)} />
+            </label>
+            <label className="block space-y-2">
+              <span className="block text-xs uppercase text-muted">{t("Key lifetime")}</span>
+              <select disabled={busy} value={days} onChange={e => setDays(Number(e.target.value))} className="field">
+                {[30, 60, 90].map(value => <option key={value} value={value}>{t("{days} days", { days: value })}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="text-xs text-muted">{t("Applies only to new keys. Existing expiration dates do not change.")}</p>
+          <button type="button" disabled={busy || !name.trim()} onClick={create} className="btn btn-primary">{t("Create key for {days} days", { days })}</button>
+          {token && (
+            <div role="status" className="space-y-3 border border-accent/60 bg-surface p-4">
+              <p>{t("Shown once. Store securely; never put keys in URLs, screenshots or GitHub.")}</p>
+              <input aria-label={t("New service key")} type="password" readOnly value={token} className="field" />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn" onClick={() => navigator.clipboard.writeText(token).catch(() => setNotice(t("Could not copy key. Use a secure HTTPS connection.")))}>{t("Copy")}</button>
+                <button type="button" className="btn" onClick={() => setToken("")}>{t("Hide key")}</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {keys.length > 0 && (
+        <section className={section}>
+          <h2 className="bracket">{t("API & MCP")}</h2>
+          <ul>
+            {keys.map(key => (
+              <li key={key.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 first:pt-0">
+                <div className="min-w-0">
+                  <p className="truncate text-white">{key.name}</p>
+                  <p className="text-xs text-muted">campaigns:read · {t("Expires: {date}", { date: new Date(key.expiresAt).toLocaleDateString(locale) })}</p>
+                </div>
+                {key.revokedAt
+                  ? <span className="uppercase text-muted">{t("Revoked")}</span>
+                  : <button type="button" disabled={busy} onClick={() => revoke(key)} className="btn btn-danger">{t("Revoke key")}</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className={section}>
+        <h2 className="bracket">{t("Connection")}</h2>
+        <div className="space-y-3 text-muted">
+          <dl className="space-y-1 text-foreground">
+            <Leader label="MCP" value={<code>/api/mcp</code>} />
+            <Leader label="REST" value={<code>/api/v1/campaigns</code>} />
+          </dl>
+          <p>{t("Streamable HTTP with an Authorization: Bearer header. This server does not provide OAuth; use a client that supports custom headers.")}</p>
+          <p>{t("Campaign lists are limited to 100. Use get_campaign for complete settings and destination links; clicks are raw requests, not unique recipients.")}</p>
+        </div>
+      </section>
+    </div>
+  );
 }
