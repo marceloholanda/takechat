@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
-import type { DmQueueJob } from "@/lib/queue/client";
+import { QUEUE_DELIVERY_LEASE_MS, type DmQueueJob } from "@/lib/queue/client";
 import {
   processDMQueueJob,
   recordWorkerFailure,
@@ -95,7 +95,10 @@ export async function POST(request: Request) {
       where: { id: queueJobId, status: "PROCESSING" },
       data: {
         status: terminal ? "FAILED" : "ENQUEUED",
-        leaseExpiresAt: null,
+        // If the queue never delivers the retry, the dispatcher takes over.
+        leaseExpiresAt: terminal
+          ? null
+          : new Date(Date.now() + QUEUE_DELIVERY_LEASE_MS),
         lastError: error.message.slice(0, 2000),
         ...(terminal ? { completedAt: new Date() } : {}),
       },

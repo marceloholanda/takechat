@@ -88,7 +88,9 @@ interface TakeChatBindings {
 const ACTIVE_STATES = ["PENDING", "ENQUEUED"] as const;
 // Leave four hours of room under the free queue's 24-hour message retention.
 const MAX_QUEUE_DELAY_MS = 20 * 60 * 60 * 1000;
-const QUEUE_DELIVERY_LEASE_MS = 15 * 60 * 1000;
+export const QUEUE_DELIVERY_LEASE_MS = 15 * 60 * 1000;
+// Past this, an automatic message arrives out of context: drop it, never send it.
+export const MAX_JOB_DELAY_MS = 12 * 60 * 60 * 1000;
 
 function getQueueBinding(): CloudflareQueueBinding {
   const { env } = getCloudflareContext();
@@ -198,14 +200,72 @@ export function getDMQueue(): DMQueue {
   return dmQueue;
 }
 
+/** Take work that is too late to send out of the queue. */
+export async function discardLateQueueJobs(now = new Date()): Promise<number> {
+  const late: Prisma.QueueJobWhereInput = {
+    runAt: { lte: new Date(now.getTime() - MAX_JOB_DELAY_MS) },
+    OR: [
+      { status: { in: ["PENDING", "SCHEDULED", "ENQUEUED"] } },
+      { status: "PROCESSING", leaseExpiresAt: { lte: now } },
+    ],
+  };
+  const jobs = await prisma.queueJob.findMany({
+    where: late,
+    orderBy: { runAt: "asc" },
+    take: 100,
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      attempts: true,
+      runAt: true,
+      leaseExpiresAt: true,
+      lastError: true,
+    },
+  });
+  if (!jobs.length) return 0;
+
+  const { count } = await prisma.queueJob.updateMany({
+    where: { ...late, id: { in: jobs.map((job) => job.id) } },
+    data: {
+      status: "FAILED",
+      leaseExpiresAt: null,
+      lastError: "Discarded: too late to send",
+      completedAt: now,
+    },
+  });
+  // The row keeps only the discard reason, so what came before goes to the log.
+  // Job ids carry Instagram ids and stay out of it.
+  console.warn(
+    `[TakeChat Queue] Discarded ${count} late jobs:`,
+    JSON.stringify(jobs.map((job) => ({ ...job, id: undefined }))),
+  );
+  return count;
+}
+
 /** Re-send due or expired work after transient queue/worker failures. */
 export async function dispatchDueQueueJobs(limit = 100): Promise<number> {
   const now = new Date();
+  // Always first: what is rescued below gets sent.
+  await discardLateQueueJobs(now);
+
+  const lostDelivery: Prisma.QueueJobWhereInput = {
+    status: "ENQUEUED",
+    OR: [
+      { leaseExpiresAt: { lte: now } },
+      // Without a lease nothing else would ever pick the job up again.
+      {
+        leaseExpiresAt: null,
+        updatedAt: { lte: new Date(now.getTime() - QUEUE_DELIVERY_LEASE_MS) },
+      },
+    ],
+  };
   const dueJobs = await prisma.queueJob.findMany({
     where: {
+      runAt: { gt: new Date(now.getTime() - MAX_JOB_DELAY_MS) },
       OR: [
         { status: { in: ["PENDING", "SCHEDULED"] }, runAt: { lte: now } },
-        { status: "ENQUEUED", leaseExpiresAt: { lte: now } },
+        lostDelivery,
         { status: "PROCESSING", leaseExpiresAt: { lte: now } },
       ],
     },
@@ -218,11 +278,7 @@ export async function dispatchDueQueueJobs(limit = 100): Promise<number> {
   for (const task of dueJobs) {
     if (task.status === "ENQUEUED") {
       const reclaimed = await prisma.queueJob.updateMany({
-        where: {
-          id: task.id,
-          status: "ENQUEUED",
-          leaseExpiresAt: { lte: now },
-        },
+        where: { ...lostDelivery, id: task.id },
         data: {
           leaseExpiresAt: new Date(now.getTime() + QUEUE_DELIVERY_LEASE_MS),
         },
@@ -237,7 +293,8 @@ export async function dispatchDueQueueJobs(limit = 100): Promise<number> {
           status: "PROCESSING",
           leaseExpiresAt: { lte: now },
         },
-        data: { status: "ENQUEUED", leaseExpiresAt: null },
+        // PENDING, so the next run tries again if this dispatch fails.
+        data: { status: "PENDING", leaseExpiresAt: null },
       });
       if (!reclaimed.count) continue;
     }
