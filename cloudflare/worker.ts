@@ -64,6 +64,9 @@ export default {
           if (response.status >= 500 || response.status === 429) {
             message.retry({ delaySeconds: 30 });
           } else {
+            if (!response.ok) {
+              console.error(`[TakeChat Queue] Job refused with ${response.status}`);
+            }
             message.ack();
           }
         } catch (error) {

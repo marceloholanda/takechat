@@ -6,6 +6,7 @@
  * retention limits and can be recovered by the scheduled dispatcher.
  */
 
+import { createHash } from "crypto";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
@@ -92,6 +93,15 @@ export const QUEUE_DELIVERY_LEASE_MS = 15 * 60 * 1000;
 // Past this, an automatic message arrives out of context: drop it, never send it.
 export const MAX_JOB_DELAY_MS = 12 * 60 * 60 * 1000;
 
+/** The consumer turns away longer ids. */
+export const MAX_JOB_ID_LENGTH = 200;
+
+/** Instagram's message ids can push a job id past the limit: hash those. */
+function boundedJobId(id: string): string {
+  if (id.length <= MAX_JOB_ID_LENGTH) return id;
+  return `${id.split("_", 1)[0].slice(0, 40)}_${createHash("sha256").update(id).digest("hex")}`;
+}
+
 function getQueueBinding(): CloudflareQueueBinding {
   const { env } = getCloudflareContext();
   const binding = (env as unknown as TakeChatBindings).TAKECHAT_DM_QUEUE;
@@ -129,7 +139,9 @@ class CloudflareDMQueue implements DMQueue {
     data: DmQueueJob,
     options: QueueJobOptions = {},
   ): Promise<{ id: string }> {
-    const id = options.jobId ?? crypto.randomUUID();
+    const id = options.jobId
+      ? boundedJobId(options.jobId)
+      : crypto.randomUUID();
     const delayMs = Math.max(0, options.delay ?? 0);
     const runAt = new Date(Date.now() + delayMs);
     const payload = JSON.parse(JSON.stringify(data)) as Prisma.InputJsonValue;

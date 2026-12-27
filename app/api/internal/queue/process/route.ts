@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { QUEUE_DELIVERY_LEASE_MS, type DmQueueJob } from "@/lib/queue/client";
+import {
+  MAX_JOB_ID_LENGTH,
+  QUEUE_DELIVERY_LEASE_MS,
+  type DmQueueJob,
+} from "@/lib/queue/client";
 import {
   processDMQueueJob,
   recordWorkerFailure,
@@ -30,7 +34,7 @@ export async function POST(request: Request) {
     typeof body.queueJobId === "string"
       ? body.queueJobId
       : null;
-  if (!queueJobId || queueJobId.length > 200) {
+  if (!queueJobId || queueJobId.length > MAX_JOB_ID_LENGTH) {
     return NextResponse.json({ success: false, error: "Invalid queue job" }, { status: 400 });
   }
 

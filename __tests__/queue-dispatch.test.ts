@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockPrisma, mockSend, mockProcess } = vi.hoisted(() => ({
   mockPrisma: {
-    queueJob: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
+    queueJob: {
+      create: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(),
+    },
   },
   mockSend: vi.fn(),
   mockProcess: vi.fn(),
@@ -23,6 +25,7 @@ import { POST } from "@/app/api/internal/queue/process/route";
 import {
   discardLateQueueJobs,
   dispatchDueQueueJobs,
+  getDMQueue,
   MAX_JOB_DELAY_MS,
   QUEUE_DELIVERY_LEASE_MS,
 } from "@/lib/queue/client";
@@ -66,6 +69,43 @@ describe("late jobs", () => {
     mockPrisma.queueJob.findMany.mockResolvedValue([]);
     expect(await discardLateQueueJobs()).toBe(0);
     expect(mockPrisma.queueJob.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("a received message with a long Instagram id", () => {
+  const add = async (mid: string) => {
+    mockPrisma.queueJob.findUnique.mockImplementation(async ({ where }) => ({
+      id: where.id, name: "process-message", data: {}, status: "ENQUEUED", attempts: 1, runAt: NOW,
+    }));
+    const { id } = await getDMQueue().add(
+      "process-message",
+      { instagramAccountId: "1", messageId: mid, messageText: "oi", senderId: "2" },
+      { jobId: `message_17841400000000000_${Buffer.from(mid).toString("base64url")}` },
+    );
+    return id;
+  };
+
+  it("is accepted by the consumer and processed", async () => {
+    const id = await add("m".repeat(164));
+    expect(mockPrisma.queueJob.create.mock.calls[0][0].data.id).toBe(id);
+    expect(mockSend.mock.calls[0][0]).toEqual({ queueJobId: id });
+
+    const response = await POST(
+      new Request("https://takechat.internal/api/internal/queue/process", {
+        method: "POST",
+        headers: { authorization: "Bearer secret" },
+        body: JSON.stringify({ queueJobId: id }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockProcess).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the same id for the same message only", async () => {
+    const long = "m".repeat(164);
+    expect(await add(long)).toBe(await add(long));
+    expect(await add(long)).not.toBe(await add(`${long}x`));
+    expect(await add("short")).toContain("message_17841400000000000_");
   });
 });
 
