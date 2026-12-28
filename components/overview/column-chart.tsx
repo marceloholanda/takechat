@@ -12,11 +12,13 @@ interface ColumnChartProps {
   label: string;
   /** Name of the chart for screen readers. */
   title: string;
+  /** Marks along the bottom, by column. */
+  ticks: Array<{ index: number; text: string }>;
 }
 
 /**
- * One column per post. The drawing is WebGL; the control under it is a real
- * slider, so arrow keys and screen readers can go through the posts too.
+ * One column per value. The drawing is WebGL; the control under it is a real
+ * slider, so arrow keys and screen readers can go through the columns too.
  */
 export default function ColumnChart({
   values,
@@ -25,6 +27,7 @@ export default function ColumnChart({
   onSelect,
   label,
   title,
+  ticks,
 }: ColumnChartProps) {
   const host = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLSpanElement>(null);
@@ -73,11 +76,13 @@ export default function ColumnChart({
   }, [selected]);
 
   const max = Math.max(...values, 1);
+  // The columns take the middle 90% of the drawing.
+  const center = (index: number) => 5 + (90 * (index + 0.5)) / count;
 
   return (
     <div>
       {plain ? (
-        <div className="flex h-[300px] items-end gap-px sm:gap-1 lg:h-[420px]">
+        <div className="flex h-[300px] items-end gap-px px-[5%] sm:gap-1 lg:h-[420px]">
           {values.map((value, index) => (
             <button
               key={index}
@@ -97,7 +102,7 @@ export default function ColumnChart({
       ) : (
         <div
           ref={host}
-          // pan-y: a sideways drag goes through the posts and the page still
+          // pan-y: a sideways drag goes through the columns and the page still
           // scrolls up and down.
           className="relative h-[300px] cursor-pointer touch-pan-y select-none overflow-hidden lg:h-[420px]"
         >
@@ -119,7 +124,23 @@ export default function ColumnChart({
         aria-label={title}
         aria-valuetext={`${names[selected]}: ${label}`}
         className="post-slider"
+        // Keeps the handle (28px wide) right under the selected column.
+        style={{
+          width: `calc(${100 - 2 * center(0)}% + 28px)`,
+          marginInline: `calc(${center(0)}% - 14px)`,
+        }}
       />
+      <div aria-hidden="true" className="relative h-5 text-xs text-muted">
+        {ticks.map(({ index, text }) => (
+          <span
+            key={index}
+            className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+            style={{ left: `${center(index)}%` }}
+          >
+            {text}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

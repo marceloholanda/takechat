@@ -5,9 +5,13 @@ import {
   getAllUserMedia,
   getMediaInsights,
   PermissionError,
-  type InstagramMedia,
 } from "@/lib/instagram/provider";
 import { createInstagramContext } from "@/lib/instagram/provider";
+import {
+  insightMetrics,
+  mapWithConcurrency,
+  toOverviewPost,
+} from "@/lib/instagram/overview-posts";
 import {
   ensureFollowerHistory,
   getFollowerHistory,
@@ -23,29 +27,6 @@ const MAX_POSTS = 500;
 
 // How many insight requests to run at once.
 const INSIGHTS_CONCURRENCY = 8;
-
-/** Map over items with a bounded number of in-flight async operations. */
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let cursor = 0;
-
-  async function worker() {
-    while (cursor < items.length) {
-      const index = cursor++;
-      results[index] = await fn(items[index], index);
-    }
-  }
-
-  const workers = Array.from({ length: Math.min(limit, items.length) }, () =>
-    worker()
-  );
-  await Promise.all(workers);
-  return results;
-}
 
 export interface OverviewPost {
   id: string;
@@ -92,10 +73,6 @@ export interface OverviewResponse {
   limitations?: string[];
 }
 
-function isVideoLike(media: InstagramMedia): boolean {
-  return media.media_product_type === "REELS" || media.media_type === "VIDEO";
-}
-
 export async function GET(request: NextRequest) {
   const workspaceId = await getCurrentWorkspaceId();
   if (!workspaceId) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
@@ -139,17 +116,14 @@ export async function GET(request: NextRequest) {
     let insightsFailed = false;
     const insights = await mapWithConcurrency(chosen, INSIGHTS_CONCURRENCY, async ({ media, context }) => {
       try {
-        return await getMediaInsights({ context, mediaId: media.id, metrics: isVideoLike(media) ? ["views", "reach", "saved", "shares", "total_interactions"] : ["reach", "saved", "shares", "total_interactions"] });
+        return await getMediaInsights({ context, mediaId: media.id, metrics: insightMetrics(media) });
       } catch (error) {
         if (error instanceof PermissionError) insightsFailed = true;
         else console.warn("[Instagram Overview] Media insights unavailable:", error instanceof Error ? error.message : error);
         return null;
       }
     });
-    const posts: OverviewPost[] = chosen.map(({ media, username }, i) => {
-      const ins = insights[i];
-      return { id: media.id, username, caption: media.caption?.trim().slice(0, 120) ?? null, permalink: media.permalink ?? null, thumbnailUrl: media.thumbnail_url ?? media.media_url ?? null, mediaType: media.media_product_type ?? media.media_type, timestamp: media.timestamp, views: ins?.views ?? null, reach: ins?.reach ?? null, likes: media.like_count ?? 0, comments: media.comments_count ?? 0, saved: ins?.saved ?? null, shares: ins?.shares ?? null };
-    });
+    const posts: OverviewPost[] = chosen.map(({ media, username }, i) => toOverviewPost(media, username, insights[i]));
     const totals = posts.reduce((acc, p) => ({ posts: acc.posts + 1, views: acc.views + (p.views ?? 0), reach: acc.reach + (p.reach ?? 0), likes: acc.likes + p.likes, comments: acc.comments + p.comments, saved: acc.saved + (p.saved ?? 0), shares: acc.shares + (p.shares ?? 0), interactions: acc.interactions + p.likes + p.comments + (p.saved ?? 0) + (p.shares ?? 0) }), { posts: 0, views: 0, reach: 0, likes: 0, comments: 0, saved: 0, shares: 0, interactions: 0 });
 
     // Only sum dates where every selected account has a snapshot. Filling in

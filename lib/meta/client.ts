@@ -739,6 +739,62 @@ export async function getAllUserMedia(
   return results.slice(0, max);
 }
 
+interface InsightEntries {
+  data: Array<{ name: string; values?: Array<{ value: number }> }>;
+}
+
+function readInsights({ data }: InsightEntries): InstagramMediaInsights {
+  const result: InstagramMediaInsights = {};
+  for (const entry of data) {
+    result[entry.name as keyof InstagramMediaInsights] =
+      entry.values?.[0]?.value ?? 0;
+  }
+  return result;
+}
+
+export interface InstagramMediaPage {
+  media: Array<InstagramMedia & { insights: InstagramMediaInsights | null }>;
+  /** Cursor of the next page, or null on the last one. */
+  after: string | null;
+}
+
+/**
+ * One page of posts, newest first. With `metrics`, each post's insights come in
+ * the same request. Instagram fails the whole page when a metric is not valid
+ * for one of its posts, so callers need a way back to `getMediaInsights`.
+ */
+export async function getUserMediaPage(
+  accessToken: string,
+  { limit, after, metrics }: { limit: number; after?: string; metrics?: string[] }
+): Promise<InstagramMediaPage> {
+  const url = new URL(
+    `${instagramGraphBase(accessToken)}/${tokenDetails(accessToken).accountId}/media`
+  );
+  url.searchParams.set(
+    "fields",
+    metrics?.length
+      ? `${MEDIA_FIELDS},insights.metric(${metrics.join(",")})`
+      : MEDIA_FIELDS
+  );
+  url.searchParams.set("limit", String(Math.min(MEDIA_PAGE_SIZE, limit)));
+  if (after) url.searchParams.set("after", after);
+  url.searchParams.set("access_token", tokenDetails(accessToken).token);
+
+  const response = await fetch(url.toString());
+  const page = await handleResponse<{
+    data: Array<InstagramMedia & { insights?: InsightEntries }>;
+    paging?: { next?: string; cursors?: { after?: string } };
+  }>(response);
+  return {
+    media: page.data.map(({ insights, ...media }) => ({
+      ...media,
+      insights: insights?.data.length ? readInsights(insights) : null,
+    })),
+    // `next` holds the access token, so only the cursor leaves this function.
+    after: page.paging?.next ? (page.paging.cursors?.after ?? null) : null,
+  };
+}
+
 /**
  * Fetch per-media insight metrics (views, reach, saved, shares, etc.).
  *
@@ -757,16 +813,7 @@ export async function getMediaInsights(
   url.searchParams.set("access_token", tokenDetails(accessToken).token);
 
   const response = await fetch(url.toString());
-  const data = await handleResponse<{
-    data: Array<{ name: string; values: Array<{ value: number }> }>;
-  }>(response);
-
-  const result: InstagramMediaInsights = {};
-  for (const entry of data.data) {
-    result[entry.name as keyof InstagramMediaInsights] =
-      entry.values?.[0]?.value ?? 0;
-  }
-  return result;
+  return readInsights(await handleResponse<InsightEntries>(response));
 }
 
 /** One day of net follower change, as reported by account insights. */

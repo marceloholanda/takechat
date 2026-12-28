@@ -3,9 +3,9 @@
 /**
  * Overview charts
  *
- * Everything drawn from the posts already loaded for the Overview page. One
- * metric is chosen at the top and the chart, the selected post and the ranking
- * all follow it.
+ * One metric is chosen at the top and the weekly chart, the selected week and
+ * the ranking all follow it. The chart covers the last months; everything else
+ * is drawn from the range of posts chosen for the page.
  */
 
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
@@ -13,28 +13,23 @@ import { Bracket } from "@/components/nucleo/ui";
 import ColumnChart from "@/components/overview/column-chart";
 import { BestTimes, GroupBars, InteractionDots } from "@/components/overview/insight-blocks";
 import { formatLabel, METRIC_LABELS } from "@/components/overview/labels";
-import PostDetail from "@/components/overview/post-detail";
 import PostsRanking from "@/components/overview/posts-ranking";
+import type { OverviewHistory } from "@/components/overview/use-history";
+import WeekDetail from "@/components/overview/week-detail";
 import { formatCompact, formatPercent } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
-import { groupPosts, METRICS, recentChange, type Metric } from "@/lib/overview-insights";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { groupPosts, METRICS, recentChange, weeklyTotals, type Metric } from "@/lib/overview-insights";
+import { useState, type ReactNode } from "react";
 
-// Columns that stay wide enough to hit with a finger, and with a mouse.
-const COLUMNS_ON_PHONE = 24;
-const COLUMNS_ON_DESKTOP = 50;
-const WIDE = "(min-width: 768px)";
-
-function subscribeToWidth(onChange: () => void) {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
+// Months closer than this many columns would print over each other.
+const MIN_TICK_DISTANCE = 3;
 
 interface OverviewChartsProps {
   posts: OverviewPost[];
   totals: Record<Metric, number>;
   insightsAvailable: boolean;
+  /** Posts of the last months, for the weekly chart. */
+  history: OverviewHistory;
   /** True when the posts come from more than one account. */
   manyAccounts: boolean;
   /** Follower chart, placed between the insights and the ranking. */
@@ -45,17 +40,14 @@ export default function OverviewCharts({
   posts,
   totals,
   insightsAvailable,
+  history,
   manyAccounts,
   children,
 }: OverviewChartsProps) {
   const { t, locale } = useI18n();
   const [metric, setMetric] = useState<Metric>(insightsAvailable ? "reach" : "likes");
-  const [picked, setPicked] = useState<string | null>(null);
-  const wide = useSyncExternalStore(
-    subscribeToWidth,
-    () => window.matchMedia(WIDE).matches,
-    () => true
-  );
+  const [picked, setPicked] = useState<number | null>(null);
+  const [now] = useState(() => new Date());
 
   if (posts.length === 0) {
     return (
@@ -66,17 +58,30 @@ export default function OverviewCharts({
     );
   }
 
-  // Oldest first, so the columns read as a timeline.
-  const timeline = [...posts]
-    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-    .slice(-(wide ? COLUMNS_ON_DESKTOP : COLUMNS_ON_PHONE));
-  const values = timeline.map((post) => post[metric] ?? 0);
-  const best = values.indexOf(Math.max(...values));
-  const found = timeline.findIndex((post) => post.id === picked);
-  const selected = found === -1 ? best : found;
-  const post = timeline[selected];
-  const day = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  // The posts already on the page fill the chart while the older ones arrive.
+  const known = new Map([...posts, ...history.posts].map((post) => [post.id, post]));
+  const weeks = weeklyTotals([...known.values()], now);
+  const values = weeks.map((week) => week.totals[metric] ?? 0);
+  // The best week keeps changing while posts arrive, so it waits for the end.
+  const selected =
+    picked ?? (history.loading ? weeks.length - 1 : values.indexOf(Math.max(...values)));
+  const week = weeks[selected];
+  const total = week.totals[metric];
+
+  const dates = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  const range = (index: number) => dates.formatRange(weeks[index].start, weeks[index].end);
+  const months = weeks
+    .map(({ start }, index) => ({ index, start }))
+    .filter(
+      ({ index, start }) =>
+        index === 0 || start.getMonth() !== weeks[index - 1].start.getMonth()
+    );
+  const ticks = months
+    .filter(({ index }, i) => i > 0 || months[1].index - index >= MIN_TICK_DISTANCE)
+    .map(({ index, start }) => ({
+      index,
+      text: start.toLocaleDateString(locale, { month: "short" }),
+    }));
 
   const usesReach = posts.some((item) => item.reach !== null);
   const formats = groupPosts(posts, (item) => item.mediaType);
@@ -129,28 +134,33 @@ export default function OverviewCharts({
 
       <div className="grid gap-10 border-t border-border pt-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
         <section className="min-w-0">
-          <Bracket>{t("{metric} per post", { metric: t(METRIC_LABELS[metric]) })}</Bracket>
+          <Bracket>{t("{metric} per week", { metric: t(METRIC_LABELS[metric]) })}</Bracket>
           <p className="mt-1 text-muted">
-            {timeline.length < posts.length
-              ? t("The {count} most recent posts. Tap or drag to see each one.", { count: timeline.length })
-              : t("Tap or drag to see each post.")}
+            {t("Last 6 months. Each column adds up the posts published in one week. Tap or drag to see each one.")}
           </p>
+          {history.loading && (
+            <p className="mt-1 text-accent">
+              {t("Loading older posts: {count} so far", { count: known.size })}
+              <span aria-hidden="true" className="dots-loading ml-3 inline-block h-[7px] w-10" />
+            </p>
+          )}
+          {history.failed.length > 0 && (
+            <p className="mt-1 text-error">
+              {t("Some accounts could not be loaded; totals are incomplete.")}{" "}
+              {history.failed.map((name) => `@${name}`).join(", ")}
+            </p>
+          )}
           <ColumnChart
-            // A new set of posts is a new drawing.
-            key={`${timeline.length}-${timeline[0].id}`}
-            title={t("{metric} per post", { metric: t(METRIC_LABELS[metric]) })}
+            title={t("{metric} per week", { metric: t(METRIC_LABELS[metric]) })}
             values={values}
-            names={timeline.map((item) => `${day(item.timestamp)}, ${item.caption ?? item.mediaType}`)}
+            names={weeks.map((_, index) => range(index))}
             selected={selected}
-            onSelect={(index) => setPicked(timeline[index].id)}
-            label={post[metric] === null ? "—" : post[metric].toLocaleString(locale)}
+            onSelect={setPicked}
+            label={total === null ? "—" : total.toLocaleString(locale)}
+            ticks={ticks}
           />
-          <div aria-hidden="true" className="flex justify-between text-xs text-muted">
-            <span>{day(timeline[0].timestamp)}</span>
-            <span>{day(timeline[timeline.length - 1].timestamp)}</span>
-          </div>
         </section>
-        <PostDetail post={post} posts={posts} metric={metric} />
+        <WeekDetail week={week} weeks={weeks} range={range(selected)} metric={metric} />
       </div>
 
       <PostsRanking

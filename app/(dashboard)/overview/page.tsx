@@ -3,7 +3,8 @@
 /**
  * Instagram Overview Page
  *
- * Aggregate reach/engagement across your recent posts, with charts and a ranking.
+ * Aggregate reach/engagement across your recent posts, with charts and a ranking,
+ * plus the last six months week by week.
  * Views / reach / saved / shares come from Instagram media insights (requires
  * the insights permission); likes and comments are always available.
  */
@@ -14,6 +15,7 @@ import AccountSelect from "@/components/account-select";
 import { DotBlock, LoadingLabel, PageHead } from "@/components/nucleo/ui";
 import FollowerChart from "@/components/follower-chart";
 import OverviewCharts from "@/components/overview-charts";
+import { useHistory } from "@/components/overview/use-history";
 import { formatPercent } from "@/lib/format";
 import { engagementRate } from "@/lib/overview-insights";
 import type { OverviewResponse } from "@/app/api/instagram/overview/route";
@@ -34,6 +36,8 @@ export default function OverviewPage() {
   const [count, setCount] = useState("50");
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  // Every account at once: choosing one of them then only filters.
+  const history = useHistory(data?.accounts ?? [], refreshVersion);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -114,6 +118,7 @@ export default function OverviewPage() {
   const { totals, posts, accounts, insightsAvailable, followers, followerHistory } =
     data;
   const engagement = engagementRate(posts);
+  const ofAccount = (username: string) => !data.account || data.account.username === username;
 
   return (
     <div className="space-y-10">
@@ -191,6 +196,11 @@ export default function OverviewPage() {
         posts={posts}
         totals={totals}
         insightsAvailable={insightsAvailable}
+        history={{
+          loading: history.loading,
+          posts: history.posts.filter((post) => ofAccount(post.username)),
+          failed: history.failed.filter(ofAccount),
+        }}
         manyAccounts={!data.account}
       >
         {/* Account-level, independent of the post range. */}

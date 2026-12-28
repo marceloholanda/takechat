@@ -168,3 +168,54 @@ export function hundredDots(values: number[]): number[] {
     });
   return dots;
 }
+
+/** The history chart covers half a year, one column per week. */
+export const HISTORY_WEEKS = 26;
+
+export interface Week<T extends InsightPost> {
+  /** Monday at midnight, in the reader's time zone. */
+  start: Date;
+  /** The Sunday that ends it. */
+  end: Date;
+  posts: T[];
+  /** Sum over the week's posts, or null when none of them report the metric. */
+  totals: Record<Metric, number | null>;
+}
+
+function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/**
+ * Adds posts up by the week they were published in, oldest week first. The last
+ * one is the current week. Weeks without posts are kept, so time stays even.
+ */
+export function weeklyTotals<T extends InsightPost>(
+  posts: T[],
+  now: Date,
+  count = HISTORY_WEEKS
+): Week<T>[] {
+  const monday = (date: Date) => addDays(date, -((date.getDay() + 6) % 7));
+  const first = addDays(monday(now), -7 * (count - 1));
+  const weeks: T[][] = Array.from({ length: count }, () => []);
+  for (const post of posts) {
+    const date = new Date(post.timestamp);
+    if (Number.isNaN(date.getTime())) continue;
+    // Rounded, because a week with a clock change is not exactly 7 days long.
+    const index = Math.round((monday(date).getTime() - first.getTime()) / (7 * 86_400_000));
+    weeks[index]?.push(post);
+  }
+  return weeks.map((list, index) => ({
+    start: addDays(first, index * 7),
+    end: addDays(first, index * 7 + 6),
+    posts: list,
+    totals: Object.fromEntries(
+      METRICS.map((metric) => {
+        const values = list
+          .map((post) => post[metric])
+          .filter((value): value is number => value !== null);
+        return [metric, values.length ? values.reduce((a, b) => a + b, 0) : null];
+      })
+    ) as Record<Metric, number | null>,
+  }));
+}
