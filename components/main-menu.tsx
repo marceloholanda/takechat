@@ -1,7 +1,8 @@
 "use client";
 
-/** Full-screen menu with every section, the language and the workspace. */
+/** Full-screen menu with every section, the install offer, the language and the workspace. */
 
+import InstallApp from "@/components/install-app";
 import LanguageSwitcher from "@/components/language-switcher";
 import { Icon } from "@/components/nucleo/icons";
 import { isCurrentPath, NAV_ITEMS } from "@/lib/navigation";
@@ -74,6 +75,7 @@ export default function MainMenu({
         </nav>
 
         <div className="mt-auto space-y-5 pt-8">
+          <InstallApp />
           <LanguageSwitcher />
           <div>
             <p className="truncate text-white">{workspaceName}</p>

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import PwaSetup from "@/components/pwa-setup";
+import { STARTUP_IMAGES } from "@/lib/pwa";
 import "./globals.css";
 
 const jetbrains = localFont({
@@ -25,7 +27,11 @@ export const metadata: Metadata = {
     capable: true,
     title: "TakeChat",
     statusBarStyle: "black-translucent",
+    startupImage: STARTUP_IMAGES,
   },
+  // Next.js writes only the standard name, and iOS ignores the launch images
+  // without its own.
+  other: { "apple-mobile-web-app-capable": "yes" },
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -55,6 +61,7 @@ export default function RootLayout({
         className="min-h-full bg-background text-foreground font-sans antialiased"
       >
         {children}
+        <PwaSetup />
       </body>
     </html>
   );

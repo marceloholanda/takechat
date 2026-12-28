@@ -1,7 +1,7 @@
 "use client";
 
 import ParticleScene from "@/components/nucleo/particle-scene";
-import { createI18n, type Locale, type StaticMessageKey } from "@/lib/i18n";
+import { createI18n, localeFromLanguages, type StaticMessageKey } from "@/lib/i18n";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -9,12 +9,7 @@ const noSubscription = () => () => {};
 
 // These screens sit above the localized layouts, so the language comes from the
 // browser. The saved choice lives in a cookie that only the server can read.
-function browserLocale(): Locale {
-  const language = window.navigator.language.toLowerCase();
-  if (language.startsWith("pt")) return "pt-BR";
-  if (language.startsWith("ru")) return "ru";
-  return language.startsWith("zh") ? "zh-TW" : "en";
-}
+const browserLocale = () => localeFromLanguages(window.navigator.language);
 
 /** Full-page message for a missing page or an unexpected error. */
 export default function StatusScreen({

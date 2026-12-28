@@ -24,6 +24,17 @@ export function resolveLocale(value: unknown): Locale {
   return isLocale(value) ? value : "en";
 }
 
+/** First supported language in a list like `Accept-Language`, or English. */
+export function localeFromLanguages(languages: string | null | undefined): Locale {
+  for (const language of (languages ?? "").toLowerCase().split(",")) {
+    const code = language.trim().slice(0, 2);
+    if (code === "en" || code === "ru") return code;
+    if (code === "pt") return "pt-BR";
+    if (code === "zh") return "zh-TW";
+  }
+  return "en";
+}
+
 type Placeholders<S extends string> =
   S extends `${string}{${infer Name}}${infer Rest}`
     ? Name | Placeholders<Rest>

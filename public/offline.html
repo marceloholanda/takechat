@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex" />
+    <title>TakeChat</title>
+    <style>
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 800;
+      }
+      * { box-sizing: border-box; }
+      html { background: #000; color-scheme: dark; }
+      body {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100dvh;
+        margin: 0;
+        padding: calc(2rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom));
+        color: #edebf3;
+        font: 300 0.875rem/1.65 "JetBrains Mono", ui-monospace, monospace;
+      }
+      main { width: 100%; max-width: 34rem; margin: 0 auto; }
+      svg { display: block; width: 168px; height: auto; margin-bottom: 2.5rem; }
+      circle { animation: wave 2.4s ease-in-out infinite; }
+      @keyframes wave { 50% { opacity: 0.25; } }
+      .bracket { margin: 0; color: #b79cff; text-transform: uppercase; }
+      h1 { margin: 0.5rem 0 0; color: #fff; font-size: 2rem; font-weight: 300; line-height: 1.15; letter-spacing: -0.03em; text-transform: uppercase; }
+      p { margin: 0.75rem 0 0; color: #a5a1b5; }
+      button {
+        min-height: 44px;
+        margin-top: 1.5rem;
+        padding: 0 1.25rem;
+        border: 0;
+        border-radius: 0;
+        background: #edebf3;
+        color: #000;
+        font: 500 0.8125rem/1 "JetBrains Mono", ui-monospace, monospace;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid #b79cff; outline-offset: 3px; }
+      @media (prefers-reduced-motion: reduce) { circle { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 170 150" aria-hidden="true"></svg>
+      <p class="bracket" id="label">[No connection]</p>
+      <h1 id="title">You are offline</h1>
+      <p id="text">
+        TakeChat keeps answering your comments. This screen opens again by itself when the connection is back.
+      </p>
+      <button type="button" id="retry">Try again</button>
+    </main>
+    <script>
+      // This page works alone, without the app's code, so it carries its own words.
+      const WORDS = {
+        pt: [
+          "pt-BR",
+          "[Sem conexão]",
+          "Você está sem internet",
+          "O TakeChat continua respondendo seus comentários. Quando a conexão voltar, esta tela abre de novo sozinha.",
+          "Tentar de novo",
+        ],
+        ru: [
+          "ru",
+          "[Нет соединения]",
+          "Вы не в сети",
+          "TakeChat продолжает отвечать на комментарии. Когда соединение вернётся, экран откроется сам.",
+          "Повторить",
+        ],
+        zh: [
+          "zh-TW",
+          "[沒有連線]",
+          "你目前離線",
+          "TakeChat 仍在回覆你的留言。恢復連線後，這個畫面會自動重新開啟。",
+          "再試一次",
+        ],
+      };
+      const words = WORDS[navigator.language.slice(0, 2).toLowerCase()];
+      if (words) {
+        document.documentElement.lang = words[0];
+        ["label", "title", "text", "retry"].forEach((id, index) => {
+          document.getElementById(id).textContent = words[index + 1];
+        });
+      }
+
+      // The speech bubble of the brand, in dots.
+      const ROWS = ["..XXXXXXXXXXXXX..", ".XooooooooooooX.", ".XooooooooooooX.", "XooooooooooooooX", "XooooooooooooooX", "XooooooooooooooX", "XooooooooooooooX", ".XooooooooooooX.", ".XXooooooooooXX.", "...XooXXXXXXX...", "...XoX..........", "...XX...........", "...X............"];
+      document.querySelector("svg").innerHTML = ROWS.map((row, y) =>
+        [...row].map((dot, x) =>
+          dot === "."
+            ? ""
+            : `<circle cx="${x * 10 + 8}" cy="${y * 11 + 8}" r="${dot === "X" ? 3.6 : 2.6}" fill="${dot === "X" ? "#edebf3" : "#b79cff"}" style="animation-delay:${(x + y) * 0.07}s"/>`
+        ).join("")
+      ).join("");
+
+      document.getElementById("retry").addEventListener("click", () => location.reload());
+
+      // The device says "online" before the network really works, so the page
+      // asks for a small file until one arrives, and only then reloads.
+      async function check() {
+        if (document.hidden) return;
+        try {
+          const response = await fetch("/manifest.webmanifest", { cache: "no-store" });
+          if (response.ok) location.reload();
+        } catch {
+          // Still offline: the next check tries again.
+        }
+      }
+      setInterval(check, 4000);
+      window.addEventListener("online", check);
+      document.addEventListener("visibilitychange", check);
+    </script>
+  </body>
+</html>
