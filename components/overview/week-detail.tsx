@@ -2,7 +2,7 @@
 
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
 import { Bracket } from "@/components/nucleo/ui";
-import { METRIC_LABELS } from "@/components/overview/labels";
+import { isXPost, METRIC_LABELS } from "@/components/overview/labels";
 import PostThumb from "@/components/overview/post-thumb";
 import { formatPercent } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
@@ -33,7 +33,7 @@ export default function WeekDetail({
   );
 
   return (
-    <section aria-live="polite">
+    <section aria-live="polite" className="min-w-0">
       <Bracket className="mb-3">{t("Selected week")}</Bracket>
       <p className="text-xl text-white">{range}</p>
       <p className="mt-1 text-xs text-muted">
@@ -73,7 +73,11 @@ export default function WeekDetail({
             )}
           </dl>
           <div className="flex gap-4 border-t border-border pt-4">
-            <PostThumb src={best.thumbnailUrl} className="h-32 w-24 shrink-0" />
+            <PostThumb
+              src={best.thumbnailUrl}
+              mark={isXPost(best) ? "X" : undefined}
+              className="h-32 w-24 shrink-0"
+            />
             <div className="min-w-0">
               <p className="text-xs uppercase text-accent">{t("Best post of the week")}</p>
               <p className="mt-1.5 line-clamp-2 text-white [overflow-wrap:anywhere]">
@@ -91,7 +95,7 @@ export default function WeekDetail({
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center gap-2 uppercase text-accent hover:text-accent-hover"
                 >
-                  {t("Open on Instagram")} <span aria-hidden="true">-&gt;</span>
+                  {t(isXPost(best) ? "Open on X" : "Open on Instagram")} <span aria-hidden="true">-&gt;</span>
                 </a>
               )}
             </div>

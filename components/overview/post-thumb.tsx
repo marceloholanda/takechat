@@ -8,12 +8,25 @@ import { useState } from "react";
  */
 export default function PostThumb({
   src,
+  mark,
   className = "",
 }: {
   src: string | null;
+  /** Letter shown when the post has no picture to show. */
+  mark?: string;
   className?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
+  if (!src && mark) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`grid place-items-center border border-border text-muted ${className}`}
+      >
+        {mark}
+      </span>
+    );
+  }
   if (!src || failed === src) {
     return <span aria-hidden="true" className={`dots block bg-border-hover ${className}`} />;
   }

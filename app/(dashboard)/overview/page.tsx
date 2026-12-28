@@ -15,6 +15,7 @@ import AccountSelect from "@/components/account-select";
 import { DotBlock, LoadingLabel, PageHead } from "@/components/nucleo/ui";
 import FollowerChart from "@/components/follower-chart";
 import OverviewCharts from "@/components/overview-charts";
+import XImport from "@/components/overview/x-import";
 import { useHistory } from "@/components/overview/use-history";
 import { formatPercent } from "@/lib/format";
 import { engagementRate } from "@/lib/overview-insights";
@@ -145,6 +146,7 @@ export default function OverviewPage() {
                   username: a.username,
                   instagramId: a.id,
                 }))}
+                label={t("Account")}
                 value={selectedAccountId}
                 onChange={handleAccountChange}
               />
@@ -195,7 +197,6 @@ export default function OverviewPage() {
       <OverviewCharts
         posts={posts}
         totals={totals}
-        insightsAvailable={insightsAvailable}
         history={{
           loading: history.loading,
           posts: history.posts.filter((post) => ofAccount(post.username)),
@@ -208,6 +209,7 @@ export default function OverviewPage() {
         {/* Account-level, independent of the post range. */}
         <FollowerChart data={followerHistory} followers={followers} />
       </OverviewCharts>
+      {data.x && <XImport profiles={data.x} onImported={refresh} />}
     </div>
   );
 }

@@ -45,6 +45,14 @@
       "id": "5f95557e97dc4ea5b953754670a35ecc"
     }
   ],
+  // Numbers imported from X. Schema in cloudflare/x-schema.sql.
+  "d1_databases": [
+    {
+      "binding": "X_DB",
+      "database_name": "takechat-x",
+      "database_id": "edb80732-67f8-4a2b-baf3-0942b15f7cc6"
+    }
+  ],
   "queues": {
     "producers": [
       {

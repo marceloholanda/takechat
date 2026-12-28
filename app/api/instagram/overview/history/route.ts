@@ -6,10 +6,12 @@ import { getMediaPageWithInsights } from "@/lib/instagram/media-page";
 import { toOverviewPost } from "@/lib/instagram/overview-posts";
 import { createInstagramContext } from "@/lib/instagram/provider";
 import { HISTORY_WEEKS } from "@/lib/overview-insights";
+import { getXDatabase, isXAccountId, listXAccounts, listXPosts } from "@/lib/x/store";
 
 export const maxDuration = 60;
 
 const MAX_CURSOR_LENGTH = 1000;
+const MAX_X_POSTS = 3000;
 
 export interface OverviewHistoryPage {
   posts: OverviewPost[];
@@ -32,7 +34,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 });
   }
 
+  // The reader's week can start up to a day away from the server's.
+  const since = Date.now() - (HISTORY_WEEKS * 7 + 1) * 86_400_000;
   try {
+    if (isXAccountId(id)) {
+      const db = getXDatabase();
+      const account = db && (await listXAccounts(db, workspaceId)).find((item) => item.id === id);
+      if (!account) {
+        return NextResponse.json({ success: false, error: "Account not found" }, { status: 404 });
+      }
+      const data: OverviewHistoryPage = {
+        posts: await listXPosts(db, workspaceId, account, {
+          since: new Date(since).toISOString(),
+          limit: MAX_X_POSTS,
+        }),
+        after: null,
+      };
+      return NextResponse.json({ success: true, data });
+    }
     const account = await prisma.instagramAccount.findFirst({ where: { id, workspaceId } });
     if (!account) {
       return NextResponse.json({ success: false, error: "Account not found" }, { status: 404 });
@@ -40,8 +59,6 @@ export async function GET(request: NextRequest) {
     const context = await createInstagramContext(account);
     const page = await getMediaPageWithInsights({ context, after });
 
-    // The reader's week can start up to a day away from the server's.
-    const since = Date.now() - (HISTORY_WEEKS * 7 + 1) * 86_400_000;
     const oldest = page.media.at(-1);
     const covered = !oldest || Date.parse(oldest.timestamp) < since;
     const data: OverviewHistoryPage = {

@@ -20,7 +20,14 @@ import type { OverviewHistory } from "@/components/overview/use-history";
 import WeekDetail from "@/components/overview/week-detail";
 import { formatCompact, formatPercent } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
-import { groupPosts, METRICS, recentChange, weeklyTotals, type Metric } from "@/lib/overview-insights";
+import {
+  comparableMetric,
+  groupPosts,
+  METRICS,
+  recentChange,
+  weeklyTotals,
+  type Metric,
+} from "@/lib/overview-insights";
 import { useState, type ReactNode } from "react";
 
 // Months closer than this many columns would print over each other.
@@ -29,7 +36,6 @@ const MIN_TICK_DISTANCE = 3;
 interface OverviewChartsProps {
   posts: OverviewPost[];
   totals: Record<Metric, number>;
-  insightsAvailable: boolean;
   /** Posts of the last months, for the weekly chart. */
   history: OverviewHistory;
   /** True when the posts come from more than one account. */
@@ -43,7 +49,6 @@ interface OverviewChartsProps {
 export default function OverviewCharts({
   posts,
   totals,
-  insightsAvailable,
   history,
   manyAccounts,
   followers,
@@ -51,7 +56,11 @@ export default function OverviewCharts({
   children,
 }: OverviewChartsProps) {
   const { t, locale } = useI18n();
-  const [metric, setMetric] = useState<Metric>(insightsAvailable ? "reach" : "likes");
+  // Starts on a number that every account reports: X has views but no reach.
+  const [metric, setMetric] = useState<Metric>(() => {
+    if (comparableMetric(posts) === "reach") return "reach";
+    return posts.some((post) => post.views !== null) ? "views" : "likes";
+  });
   const [picked, setPicked] = useState<number | null>(null);
   const [now] = useState(() => new Date());
 
@@ -89,7 +98,7 @@ export default function OverviewCharts({
       text: start.toLocaleDateString(locale, { month: "short" }),
     }));
 
-  const usesReach = posts.some((item) => item.reach !== null);
+  const usesReach = comparableMetric(posts) === "reach";
   const formats = groupPosts(posts, (item) => item.mediaType);
   const accounts = groupPosts(posts, (item) => item.username);
 

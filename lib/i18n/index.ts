@@ -72,6 +72,14 @@ const labels: Record<string, StaticMessageKey> = {
   Fri: "Fri",
   Sat: "Sat",
   Sun: "Sun",
+  // Answers of /api/x/import.
+  "Choose the CSV files downloaded from X": "Choose the CSV files downloaded from X",
+  "This does not look like an X analytics file": "This does not look like an X analytics file",
+  "These files come from different profiles": "These files come from different profiles",
+  "Include the Content file, which names the profile": "Include the Content file, which names the profile",
+  "Invalid follower count": "Invalid follower count",
+  "X import is not available": "X import is not available",
+  "Import failed. Try again.": "Import failed. Try again.",
 };
 
 export function createI18n(locale: Locale) {

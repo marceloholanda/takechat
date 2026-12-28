@@ -55,13 +55,28 @@ export function recentChange(posts: InsightPost[], metric: Metric): number | nul
   return older > 0 ? average(values.slice(0, half)) / older - 1 : null;
 }
 
-/** Interactions per person reached, only over posts that report reach. */
+/**
+ * What to compare posts by. Reach, unless one of the accounts never reports it:
+ * X does not, and a comparison needs the same number on every side.
+ */
+export function comparableMetric(posts: InsightPost[]): "reach" | "interactions" {
+  const accounts = new Set(posts.map((post) => post.username));
+  const reached = new Set(posts.filter((post) => post.reach !== null).map((post) => post.username));
+  return reached.size > 0 && reached.size === accounts.size ? "reach" : "interactions";
+}
+
+/**
+ * Interactions per person reached, only over posts that report reach. When none
+ * does, as on X, interactions per view.
+ */
 export function engagementRate(posts: InsightPost[]): number | null {
+  const base = posts.some((post) => post.reach !== null) ? "reach" : "views";
   let reached = 0;
   let engaged = 0;
   for (const post of posts) {
-    if (post.reach === null) continue;
-    reached += post.reach;
+    const seen = post[base];
+    if (seen === null) continue;
+    reached += seen;
     engaged += interactions(post);
   }
   return reached > 0 ? engaged / reached : null;
@@ -78,13 +93,13 @@ export interface TimeSlot {
 
 /**
  * Average result by weekday and time of day, in the reader's time zone. Uses
- * reach, or interactions when Instagram did not report reach.
+ * reach, or interactions when some account does not report reach.
  */
 export function timeSlots(posts: InsightPost[]): {
   metric: "reach" | "interactions";
   slots: TimeSlot[];
 } {
-  const metric = posts.some((post) => post.reach !== null) ? "reach" : "interactions";
+  const metric = comparableMetric(posts);
   const sums = new Map<number, { posts: number; total: number }>();
   for (const post of posts) {
     const value = metric === "reach" ? post.reach : interactions(post);
@@ -120,7 +135,7 @@ export function bestSlots(slots: TimeSlot[], limit = 3): TimeSlot[] {
 export interface PostGroup {
   key: string;
   posts: number;
-  /** Average reach per post, or interactions when there is no reach. */
+  /** Average per post of what `comparableMetric` picked. */
   average: number;
   engagement: number | null;
 }
@@ -134,7 +149,7 @@ export function groupPosts(
     const key = keyOf(post);
     groups.set(key, [...(groups.get(key) ?? []), post]);
   }
-  const usesReach = posts.some((post) => post.reach !== null);
+  const usesReach = comparableMetric(posts) === "reach";
   return [...groups]
     .map(([key, list]) => {
       const values = list
