@@ -38,21 +38,32 @@ export function interactions(post: InsightPost): number {
   return post.likes + post.comments + (post.saved ?? 0) + (post.shares ?? 0);
 }
 
+/** True for posts that came from X instead of Instagram. */
+export const isXPost = (post: { mediaType: string }) => post.mediaType.startsWith("X_");
+
 /**
  * Average of the newer half of the posts against the older half, as a ratio
  * (0.12 is 12% more). Null when there is not enough to compare. Posts without
  * the metric are left out instead of counting as zero.
+ *
+ * X and Instagram are compared each with itself and then added up. Together,
+ * a week with more posts on one of them would look like a rise or a fall.
  */
 export function recentChange(posts: InsightPost[], metric: Metric): number | null {
-  const values = [...posts]
-    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
-    .map((post) => post[metric])
-    .filter((value): value is number => value !== null);
-  if (values.length < MIN_POSTS_TO_COMPARE) return null;
-  const half = Math.floor(values.length / 2);
-  const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
-  const older = average(values.slice(-half));
-  return older > 0 ? average(values.slice(0, half)) / older - 1 : null;
+  const sorted = [...posts].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  let newer = 0;
+  let older = 0;
+  for (const fromX of [false, true]) {
+    const values = sorted
+      .filter((post) => isXPost(post) === fromX)
+      .map((post) => post[metric])
+      .filter((value): value is number => value !== null);
+    if (values.length < MIN_POSTS_TO_COMPARE) continue;
+    const half = Math.floor(values.length / 2);
+    newer += values.slice(0, half).reduce((a, b) => a + b, 0);
+    older += values.slice(-half).reduce((a, b) => a + b, 0);
+  }
+  return older > 0 ? newer / older - 1 : null;
 }
 
 /**

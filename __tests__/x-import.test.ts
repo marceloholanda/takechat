@@ -242,6 +242,27 @@ describe("X import", () => {
     expect(onlyInstagram.posts).toHaveLength(1);
   });
 
+  it("does not let X take the place of Instagram posts", async () => {
+    mock.accounts.mockResolvedValue([{ id: "a", username: "one", provider: "META" }]);
+    mock.media.mockResolvedValue(
+      [1, 2, 3].map((day) => ({
+        id: `ig-${day}`,
+        timestamp: `2026-12-0${day}T10:00:00Z`,
+        like_count: 1,
+        comments_count: 0,
+        media_type: "IMAGE",
+      }))
+    );
+    await send([postsFile], "1031");
+    const { data } = await read("?count=2");
+    // Two of each, although every X post is newer.
+    expect(data.posts.map((post: { id: string }) => post.id).filter((id: string) => id.startsWith("ig"))).toEqual([
+      "ig-3",
+      "ig-2",
+    ]);
+    expect(data.totals.posts).toBe(4);
+  });
+
   it("keeps Instagram's followers when X has no total", async () => {
     mock.accounts.mockResolvedValue([{ id: "a", username: "one", provider: "META" }]);
     mock.media.mockResolvedValue([]);

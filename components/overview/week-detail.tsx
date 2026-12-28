@@ -2,11 +2,11 @@
 
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
 import { Bracket } from "@/components/nucleo/ui";
-import { isXPost, METRIC_LABELS } from "@/components/overview/labels";
+import { METRIC_LABELS } from "@/components/overview/labels";
 import PostThumb from "@/components/overview/post-thumb";
 import { formatPercent } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
-import { engagementRate, METRICS, type Metric, type Week } from "@/lib/overview-insights";
+import { engagementRate, isXPost, METRICS, type Metric, type Week } from "@/lib/overview-insights";
 
 /** The week picked in the chart: its sums, their place among the other weeks and its best post. */
 export default function WeekDetail({

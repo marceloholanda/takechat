@@ -32,6 +32,19 @@ describe("overview insights", () => {
     expect(recentChange([...posts, ...newer], "reach")).toBeCloseTo(0.5);
   });
 
+  it("compares X and Instagram each with itself", () => {
+    // Both grew 50%. In one list, the newer half would be only the small X posts.
+    const grown = (type: string, days: number[], base: number) =>
+      days.map((d, i) => post(d, { mediaType: type, username: type, views: i < 3 ? base : base * 1.5 }));
+    const posts = [
+      ...grown("REELS", [1, 2, 3, 4, 5, 6], 10_000),
+      ...grown("X_MEDIA", [15, 16, 17, 18, 19, 20], 100),
+    ];
+    expect(recentChange(posts, "views")).toBeCloseTo(0.5);
+    // Too few posts on one of them do not count.
+    expect(recentChange(posts.slice(0, 8), "views")).toBeCloseTo(0.5);
+  });
+
   it("does not compare too few posts, missing metrics or a zero base", () => {
     expect(recentChange([1, 2, 3, 4].map((d) => post(d)), "reach")).toBeNull();
     const noViews = [1, 2, 3, 4, 5, 6].map((d) => post(d, { views: null }));

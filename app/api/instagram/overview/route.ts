@@ -121,13 +121,15 @@ export async function GET(request: NextRequest) {
     const successful = loaded.filter((item): item is NonNullable<typeof item> => item !== null);
     if (!successful.length && !selectedX.length) return NextResponse.json({ success: false, error: "Failed to load Instagram overview" }, { status: 502 });
     const xPosts = xDatabase ? (await Promise.all(selectedX.map(account => listXPosts(xDatabase, workspaceId, account, { limit: target })))).flat() : [];
-    const allMedia = [
-      ...successful.flatMap(item => item.media.map(media => ({ timestamp: media.timestamp, media, context: item.context, username: item.account.username }))),
-      ...xPosts.map(post => ({ timestamp: post.timestamp, post })),
-    ];
-    allMedia.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
-    const chosen = allMedia.slice(0, target);
-    const truncated = requestedCount === "all" && (allMedia.length > target || successful.some(item => item.media.length >= MAX_POSTS));
+    const newest = <T extends { timestamp: string }>(items: T[]) => items.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+    const instagramMedia = newest(successful.flatMap(item => item.media.map(media => ({ timestamp: media.timestamp, media, context: item.context, username: item.account.username }))));
+    // The count goes for each network. X has many more posts a day, and in one
+    // list it would push Instagram's out and make its numbers fall.
+    const chosen = newest([
+      ...instagramMedia.slice(0, target),
+      ...newest(xPosts.map(post => ({ timestamp: post.timestamp, post }))).slice(0, target),
+    ]);
+    const truncated = requestedCount === "all" && (instagramMedia.length > target || xPosts.length >= MAX_POSTS || successful.some(item => item.media.length >= MAX_POSTS));
     let insightsFailed = false;
     let insightsRead = false;
     const posts = await mapWithConcurrency(chosen, INSIGHTS_CONCURRENCY, async (item): Promise<OverviewPost> => {

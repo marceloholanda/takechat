@@ -2,10 +2,10 @@
 
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
 import { Bracket } from "@/components/nucleo/ui";
-import { isXPost, METRIC_LABELS } from "@/components/overview/labels";
+import { METRIC_LABELS } from "@/components/overview/labels";
 import PostThumb from "@/components/overview/post-thumb";
 import { useI18n } from "@/lib/i18n/provider";
-import { METRICS, type Metric } from "@/lib/overview-insights";
+import { isXPost, METRICS, type Metric } from "@/lib/overview-insights";
 import { useState } from "react";
 
 const TOP = 5;
@@ -62,7 +62,11 @@ export default function PostsRanking({
               </td>
               <td className="max-w-0 py-3.5 lg:pr-6">
                 <div className="flex gap-3.5">
-                  <PostThumb mark={isXPost(post) ? "X" : undefined} src={post.thumbnailUrl} className="h-16 w-12 shrink-0" />
+                  <PostThumb
+                    src={post.thumbnailUrl}
+                    mark={isXPost(post) ? "X" : undefined}
+                    className="h-16 w-12 shrink-0"
+                  />
                   <div className="min-w-0 flex-1">
                     {post.permalink ? (
                       <a

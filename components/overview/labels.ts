@@ -21,8 +21,6 @@ const FORMATS: Record<string, StaticMessageKey> = {
   X_TEXT: "X text only",
 };
 
-/** True for posts that came from X instead of Instagram. */
-export const isXPost = (post: { mediaType: string }) => post.mediaType.startsWith("X_");
 
 /** Name of a post format, or null for one Instagram added later. */
 export function formatLabel(mediaType: string): StaticMessageKey | null {
