@@ -4,16 +4,18 @@
  * Overview charts
  *
  * One metric is chosen at the top and the weekly chart, the selected week and
- * the ranking all follow it. The chart covers the last months; everything else
- * is drawn from the range of posts chosen for the page.
+ * the ranking all follow it. The chart and the projection use the last months;
+ * everything else is drawn from the range of posts chosen for the page.
  */
 
+import type { FollowerChartPoint } from "@/components/follower-chart";
 import type { OverviewPost } from "@/app/api/instagram/overview/route";
 import { Bracket } from "@/components/nucleo/ui";
 import ColumnChart from "@/components/overview/column-chart";
 import { BestTimes, GroupBars, InteractionDots } from "@/components/overview/insight-blocks";
 import { formatLabel, METRIC_LABELS } from "@/components/overview/labels";
 import PostsRanking from "@/components/overview/posts-ranking";
+import Projection from "@/components/overview/projection";
 import type { OverviewHistory } from "@/components/overview/use-history";
 import WeekDetail from "@/components/overview/week-detail";
 import { formatCompact, formatPercent } from "@/lib/format";
@@ -32,6 +34,8 @@ interface OverviewChartsProps {
   history: OverviewHistory;
   /** True when the posts come from more than one account. */
   manyAccounts: boolean;
+  followers: number | null;
+  followerHistory: FollowerChartPoint[];
   /** Follower chart, placed between the insights and the ranking. */
   children: ReactNode;
 }
@@ -42,6 +46,8 @@ export default function OverviewCharts({
   insightsAvailable,
   history,
   manyAccounts,
+  followers,
+  followerHistory,
   children,
 }: OverviewChartsProps) {
   const { t, locale } = useI18n();
@@ -162,6 +168,13 @@ export default function OverviewCharts({
         </section>
         <WeekDetail week={week} weeks={weeks} range={range(selected)} metric={metric} />
       </div>
+
+      <Projection
+        posts={[...known.values()]}
+        loading={history.loading}
+        followers={followers}
+        followerHistory={followerHistory}
+      />
 
       <PostsRanking
         posts={posts}

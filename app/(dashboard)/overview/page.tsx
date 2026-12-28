@@ -4,7 +4,7 @@
  * Instagram Overview Page
  *
  * Aggregate reach/engagement across your recent posts, with charts and a ranking,
- * plus the last six months week by week.
+ * plus the last six months week by week and where they lead.
  * Views / reach / saved / shares come from Instagram media insights (requires
  * the insights permission); likes and comments are always available.
  */
@@ -202,6 +202,8 @@ export default function OverviewPage() {
           failed: history.failed.filter(ofAccount),
         }}
         manyAccounts={!data.account}
+        followers={followers}
+        followerHistory={followerHistory}
       >
         {/* Account-level, independent of the post range. */}
         <FollowerChart data={followerHistory} followers={followers} />

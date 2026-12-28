@@ -272,6 +272,11 @@ select:focus-visible {
     color: var(--color-zinc-500);
   }
 
+  /* What has not happened yet: dots inside an outline instead of a solid bar. */
+  .projection-bar {
+    background: radial-gradient(circle, var(--color-accent) 1.1px, transparent 1.4px) 50% 100% / 5px 5px;
+  }
+
   /* Goes through the posts of the column chart. */
   .post-slider {
     display: block;
