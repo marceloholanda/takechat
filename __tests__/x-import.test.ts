@@ -195,7 +195,7 @@ describe("X import", () => {
     const { data } = await read();
     expect(data.accounts).toEqual([{ id: "x:Marcelo_1", username: "Marcelo_1 (X)" }]);
     expect(data.posts).toHaveLength(2);
-    expect(data.posts[0]).toMatchObject({ views: 1000, reach: null, likes: 5, comments: 4, mediaType: "X_MEDIA" });
+    expect(data.posts[0]).toMatchObject({ views: 1000, reach: 1000, likes: 5, comments: 4, mediaType: "X_MEDIA" });
     expect(data.posts[1].mediaType).toBe("X_TEXT");
     expect(data.totals).toMatchObject({ posts: 2, views: 1300, likes: 10 });
     expect(data.followers).toBe(1031);

@@ -143,8 +143,8 @@ export async function listXPosts(
     mediaType: row.has_media ? "X_MEDIA" : "X_TEXT",
     timestamp: row.posted_at,
     views: row.views,
-    // X does not tell how many different people saw a post.
-    reach: null,
+    // X gives no reach, so the overview shows its views in the reach column.
+    reach: row.views,
     likes: row.likes,
     comments: row.comments,
     saved: row.saved,
